@@ -108,8 +108,8 @@ function riquadroFornitori(richiudibile) {
   const corpo = `${riassunto ? `<div style="font-size:13px;font-weight:700;color:var(--${nRitardo ? 'alert' : 'warn'}-ink);margin:2px 0 8px">${escapeHtml(riassunto)}</div>` : ''}
     ${lista.length ? gruppiFornitori(lista, riga) : '<div style="color:var(--muted);font-size:13px;padding:8px 0">Nessuna ricezione in attesa.</div>'}`;
   const S = Etichette.sollecitiPdf;
-  const haRicezioni = lista.length > 0;
-  const pulsante = `<button type="button" class="btn btn-secondary" data-solleciti-pdf style="padding:4px 10px;font-size:12px;margin-left:10px" ${haRicezioni && !_sollecitiInCorso ? '' : 'disabled'} title="${escapeHtml(haRicezioni ? S.pulsante : S.nienteInArrivo)}" onclick="event.stopPropagation(); scaricaPdfSolleciti()" onkeydown="event.stopPropagation()">${escapeHtml(S.pulsante)}</button>`;
+  const haRicezioni = lista.some(_daSollecitare);
+  const pulsante = `<button type="button" class="btn btn-secondary" data-solleciti-pdf style="padding:4px 10px;font-size:12px;margin-left:10px" ${haRicezioni && !_sollecitiInCorso ? '' : 'disabled'} title="${escapeHtml(haRicezioni ? S.pulsante : S.nienteDaSollecitare)}" onclick="event.stopPropagation(); scaricaPdfSolleciti()" onkeydown="event.stopPropagation()">${escapeHtml(S.pulsante)}</button>`;
   const destra = `<span style="font-size:12px;color:var(--muted)">${conta}</span>${pulsante}`;
   if (!richiudibile) return `<div class="card"><div class="card-hdr"><h3>${Etichette.attesaEsterna.titolo}</h3><span>${destra}</span></div>${corpo}</div>`;
   return riquadroOggi('fornitori', '', Etichette.attesaEsterna.titolo, `<span>${destra}</span>`, corpo);
@@ -128,7 +128,7 @@ function gruppiFornitori(lista, riga) {
       + (aperto ? `<div style="overflow-x:auto"><table><thead><tr><th>Ordine</th><th>Cosa si aspetta</th><th>Attesa</th><th>Cosa fare</th><th></th></tr></thead><tbody>${righe.map(riga).join('')}</tbody></table></div>` : '') + '</div>';
   }).join('');
 }
-// ── PDF «Materiali in arrivo» ──
+// ── PDF «Solleciti materiali in arrivo» ──
 let _sollecitiInCorso = false;
 const _daSollecitare = r => r.stato_limite === 'in_ritardo' || r.stato_limite === 'in_scadenza';
 // Helvetica di jsPDF = solo WinAnsi: sostituisce o toglie i caratteri che non esistono (⚠, ▸, ≥, emoji…); accenti italiani e «—» restano
@@ -142,7 +142,7 @@ function pulisciTestoPdf(t) {
   }
   return o.replace(/ {2,}/g, ' ').trim();
 }
-// Costruisce il PDF con tutte le ricezioni in attesa (lista), divise per materiale come nel riquadro, ciascuna con il suo stato; ritorna il documento jsPDF.
+// Costruisce il PDF dei solleciti: solo ricezioni in ritardo o in scadenza, in due sezioni, ciascuna divisa per materiale come nel riquadro; ritorna il documento jsPDF.
 function generaPDFSolleciti(lista, oggiIso) {
   const { jsPDF } = window.jspdf;
   const S = Etichette.sollecitiPdf, E = Etichette.ricezione;
@@ -152,6 +152,11 @@ function generaPDFSolleciti(lista, oggiIso) {
   let y = 15;
   const t = s => pulisciTestoPdf(s);
   const nuovaPagina = () => { doc.addPage(); y = 15; };
+  const titoloSezione = (testo, rosso, segue) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...(rosso ? ROSSO : [0, 0, 0]));
+    doc.text(t(testo + (segue ? ' ' + S.segue : '')), L, y);
+    y += 7; doc.setTextColor(0);
+  };
   const titoloGruppo = (g, n, segue) => {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(0);
     doc.text(doc.splitTextToSize(t(S.titoloGruppo(g.nome, n) + (segue ? ' ' + S.segue : '')), W), L, y);
@@ -170,31 +175,46 @@ function generaPDFSolleciti(lista, oggiIso) {
     if (nota) v.push([nota, false, null]);
     return v;
   };
+  const blocchiRiga = r => righeTesto(r).map(([tx, b, c]) => { doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(9); return [doc.splitTextToSize(t(tx), W - 6), b, c]; });
+  const altezzaRiga = bl => bl.reduce((a, x) => a + x[0].length * CORPO, 0) + 3;
+  const ritardo = lista.filter(r => r.stato_limite === 'in_ritardo');
+  const scadenza = lista.filter(r => r.stato_limite === 'in_scadenza');
+  const escluse = lista.filter(r => r.stato_limite === 'non_stimabile' || r.stato_limite === 'senza_scadenza').length;
   // intestazione
-  const soll = lista.filter(_daSollecitare);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(0);
   doc.text(t(S.titolo), L, y); y += 7;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
   // giorno da oggiIso (stessa fonte di piè di pagina e nome file), solo l'orario dall'orologio locale
   const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-  doc.text(t(S.generatoIl + ' ' + S.dataEstesa(oggiIso) + ', ' + ora + ' · ' + S.nInAttesa(lista.length) + ' · ' + (Etichette.riepilogoSolleciti(soll) || S.nessunSollecito)), L, y); y += 8;
-  // gruppi e righe come nel riquadro, senza filtri
-  const gruppi = ordinaGruppiRicezioni(raggruppaRicezioni(lista, E.materiale, E.gruppoSenzaNome));
-  for (const g of gruppi) {
-    const mie = ordinaRigheRicezione(g.righe);
-    if (y > FONDO - 24) nuovaPagina();
-    titoloGruppo(g, mie.length, false);
-    for (const r of mie) {
-      const blocco = righeTesto(r).map(([tx, b, c]) => { doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(9); return [doc.splitTextToSize(t(tx), W - 6), b, c]; });
-      const h = blocco.reduce((a, x) => a + x[0].length * CORPO, 0) + 3;
-      if (y + h > FONDO) { nuovaPagina(); titoloGruppo(g, mie.length, true); }
-      for (const [linee, b, c] of blocco) {
-        doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(9); doc.setTextColor(...(c || [0, 0, 0]));
-        doc.text(linee, L + 3, y); y += linee.length * CORPO;
+  doc.text(t(S.generatoIl + ' ' + S.dataEstesa(oggiIso) + ', ' + ora + ' · ' + S.intestazioneConteggi(ritardo.length + scadenza.length, ritardo.length, scadenza.length)), L, y); y += 5;
+  if (escluse > 0) { doc.text(t(S.nEscluse(escluse)), L, y); y += 5; }
+  y += 3;
+  const sezioni = [[ritardo, S.titoloRitardo, true], [scadenza, S.titoloScadenza, false]];
+  for (const [righeSez, titolo, rosso] of sezioni) {
+    if (!righeSez.length) continue;
+    const testoSez = titolo(righeSez.length);
+    const gruppi = ordinaGruppiRicezioni(raggruppaRicezioni(righeSez, E.materiale, E.gruppoSenzaNome));
+    // il titolo di sezione non resta solo: servono titolo gruppo + prima riga
+    const primaH = altezzaRiga(blocchiRiga(ordinaRigheRicezione(gruppi[0].righe)[0]));
+    if (y + 7 + 6 + primaH > FONDO) nuovaPagina();
+    titoloSezione(testoSez, rosso, false);
+    for (const g of gruppi) {
+      const mie = ordinaRigheRicezione(g.righe);
+      const h0 = altezzaRiga(blocchiRiga(mie[0]));
+      if (y + 6 + h0 > FONDO) { nuovaPagina(); titoloSezione(testoSez, rosso, true); }
+      titoloGruppo(g, mie.length, false);
+      for (const r of mie) {
+        const blocco = blocchiRiga(r);
+        if (y + altezzaRiga(blocco) > FONDO) { nuovaPagina(); titoloSezione(testoSez, rosso, true); titoloGruppo(g, mie.length, true); }
+        for (const [linee, b, c] of blocco) {
+          doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(9); doc.setTextColor(...(c || [0, 0, 0]));
+          doc.text(linee, L + 3, y); y += linee.length * CORPO;
+        }
+        doc.setTextColor(0); y += 3;
       }
-      doc.setTextColor(0); y += 3;
+      y += 2;
     }
-    y += 2;
+    y += 3;
   }
   // piè di pagina, scritto alla fine per avere il totale
   const N = doc.getNumberOfPages();
@@ -214,7 +234,7 @@ async function scaricaPdfSolleciti() {
     const dati = await _chiamaRicezioniResp();
     if (!dati) { toast(S.toastErrore, 'err'); return; }
     ricezioniR = dati;
-    if (!(dati.ricezioni || []).length) { toast(S.nienteInArrivo, 'err'); return; }
+    if (!(dati.ricezioni || []).some(_daSollecitare)) { toast(S.nienteDaSollecitare, 'err'); return; }
     const oggiIso = oggiIsoResp();
     generaPDFSolleciti(dati.ricezioni, oggiIso).save(S.prefissoFile + oggiIso + '.pdf');
     toast(S.toastOk, 'ok');
