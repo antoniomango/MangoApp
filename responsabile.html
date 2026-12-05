@@ -1634,6 +1634,13 @@
         </label>
         <div style="font-size:11px;color:var(--muted);margin-top:3px;padding-left:24px">Vede l'elenco «Clienti da avvisare» e può registrare l'avviso e la risposta del cliente: è l'unica scrittura che ha, non può fare altro.</div>
       </div>
+      <div id="op-ufficio-row" style="display:none;margin-top:12px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+          <input type="checkbox" id="op-ufficio" onchange="_opUfficio = this.checked">
+          Può vedere i dati dell'ufficio (note riservate, clienti, assenze)
+        </label>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;padding-left:24px">Va tolto all'utente dello schermo di reparto: senza questo permesso vede solo il flusso di produzione.</div>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('modal-operatore')">Annulla</button>

@@ -73,6 +73,14 @@ function opAvvisiRiga(visibile, valore, modifica) {
   riga.style.display = visibile ? '' : 'none';
   c.checked = _opAvvisi; c.disabled = !modifica;
 }
+let _opUfficio = true;
+function opUfficioRiga(visibile, valore, modifica) {
+  _opUfficio = valore !== false;
+  const riga = document.getElementById('op-ufficio-row'), c = document.getElementById('op-ufficio');
+  if (!riga || !c) return;
+  riga.style.display = visibile ? '' : 'none';
+  c.checked = _opUfficio; c.disabled = !modifica;
+}
 function openModalNuovoOperatore(ruolo) {
   document.getElementById('op-edit-id').value = '';
   document.getElementById('op-nome').value = '';
@@ -89,6 +97,7 @@ function openModalNuovoOperatore(ruolo) {
   document.getElementById('op-escluso-pianificazione').checked = false;
   document.getElementById('op-ore-default').value = '';
   opAvvisiRiga(false, false, false);   // il permesso si dà dopo la creazione, dalla scheda del profilo
+  opUfficioRiga(false, true, false);   // nasce con il permesso; si toglie dalla scheda del profilo
   const existingComp2 = document.getElementById('op-competenze-section');
   if (existingComp2) existingComp2.remove();
   const existingFerie2 = document.getElementById('op-ferie-section');
@@ -117,6 +126,7 @@ function openModalModificaOperatore(id) {
   document.getElementById('op-escluso-pianificazione').checked = !!op.escluso_pianificazione;
   document.getElementById('op-ore-default').value = op.ore_default ?? '';
   opAvvisiRiga(op.ruolo === 'sola_lettura', op.puo_registrare_avvisi, true);
+  opUfficioRiga(op.ruolo === 'sola_lettura', op.puo_vedere_ufficio, true);
 
   // Sezione competenze in sola lettura
   const fasiConOp = fasi.filter(f => (f.competenze || []).includes(id)).map(f => {
@@ -215,6 +225,10 @@ async function salvaOperatore() {
     if (ruolo === 'sola_lettura' && opAttuale && opAttuale.ruolo === 'sola_lettura' && !!opAttuale.puo_registrare_avvisi !== _opAvvisi) {
       const { data: pa } = await sb.rpc('imposta_permesso_avvisi', { p_utente_id: editId, p_valore: _opAvvisi, p_responsabile_id: currentUserRow.id, p_session_token: null });
       if (!pa?.ok) { toast('Permesso non salvato: ' + messaggioErroreOperatore(pa?.errore), 'err'); }
+    }
+    if (ruolo === 'sola_lettura' && opAttuale && opAttuale.ruolo === 'sola_lettura' && (opAttuale.puo_vedere_ufficio !== false) !== _opUfficio) {
+      const { data: pu } = await sb.rpc('imposta_permesso_ufficio', { p_utente_id: editId, p_valore: _opUfficio, p_responsabile_id: currentUserRow.id, p_session_token: null });
+      if (!pu?.ok) { toast('Permesso non salvato: ' + messaggioErroreOperatore(pu?.errore), 'err'); }
     }
     closeModal('modal-operatore');
     toast('Operatore aggiornato', 'ok');

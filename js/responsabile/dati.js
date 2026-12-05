@@ -190,7 +190,7 @@ async function loadOrdini() {
 
 async function loadOperatori() {
   const { data } = await sb.from('users')
-    .select('id, nome, cognome, ruolo, attivo, ore_default, escluso_pianificazione, pin_da_cambiare, pin_da_reimpostare, pin_scelta_scadenza, puo_registrare_avvisi')
+    .select('id, nome, cognome, ruolo, attivo, ore_default, escluso_pianificazione, pin_da_cambiare, pin_da_reimpostare, pin_scelta_scadenza, puo_registrare_avvisi, puo_vedere_ufficio')
     .in('ruolo', ['operatore', 'sola_lettura'])
     .neq('eliminato', true)
     .order('cognome');

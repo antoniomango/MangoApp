@@ -1,4 +1,4 @@
-const CACHE = 'mango-v123';
+const CACHE = 'mango-v124';
 const ASSETS = [
   '/MangoApp/operatore.html',
   '/MangoApp/guida_operatori.html',
