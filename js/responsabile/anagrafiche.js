@@ -91,7 +91,12 @@ async function eliminaTipoProdotto(id) {
   const { data, error } = await sb.rpc('elimina_tipo_prodotto', {
     p_id: id, p_responsabile_id: currentUserRow.id
   });
-  if (error || !data?.ok) { toast('Errore: ' + (data?.errore || error?.message), 'err'); return; }
+  if (error || !data?.ok) {
+    // tipo ancora collegato a ordini: codice del server o vincolo di chiave esterna (23503)
+    const inUso = data?.errore === 'tipo_in_uso' || error?.code === '23503';
+    toast(inUso ? 'Questo tipo di prodotto è usato da ordini esistenti e non si può eliminare' : 'Errore: ' + (data?.errore || error?.message), 'err');
+    return;
+  }
   toast(`"${label}" eliminato`, 'ok');
   await loadTipiProdotto();
   renderTipiProdottoConfig();

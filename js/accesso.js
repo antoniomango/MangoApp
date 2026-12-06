@@ -30,7 +30,7 @@
     return { p_dispositivo_id: (d && d.id) || null, p_dispositivo_segreto: (d && d.segreto) || null };
   }
 
-  // registra il dispositivo se serve e ne legge lo stato: { stato: 'approvato' | 'in_attesa' | 'revocato' | 'errore', codice, scelta_pin }
+  // registra il dispositivo se serve e ne legge lo stato: { stato: 'approvato' | 'in_attesa' | 'revocato' | 'troppe_richieste' | 'errore', codice, scelta_pin }
   async function assicura(sb) {
     var d = leggi() || {};
     if (!d.segreto) d.segreto = segreto64();
@@ -42,6 +42,7 @@
         d.id = null;   // il server non lo conosce più (richiesta scaduta o eliminata): si registra di nuovo
       }
       var g = await sb.rpc('registra_dispositivo', { p_segreto: d.segreto });
+      if (!g.error && g.data && g.data.errore === 'troppe_richieste') { salva(d); return { stato: 'troppe_richieste', codice: null, scelta_pin: null }; }
       if (g.error || !g.data || !g.data.ok) throw (g.error || new Error('registrazione non riuscita'));
       d.id = g.data.id;
       salva(d);
@@ -62,6 +63,9 @@
     } else if (info.stato === 'revocato') {
       pannello.appendChild(el('h2', null, 'Telefono non più autorizzato'));
       pannello.appendChild(el('p', null, 'Questo telefono non può più accedere. Rivolgiti al responsabile.'));
+    } else if (info.stato === 'troppe_richieste') {
+      pannello.appendChild(el('h2', null, 'Troppe richieste in attesa'));
+      pannello.appendChild(el('p', null, 'Ci sono troppi dispositivi in attesa di approvazione. Avvisa il responsabile e riprova tra qualche minuto.'));
     } else {
       pannello.appendChild(el('h2', null, 'Verifica non riuscita'));
       pannello.appendChild(el('p', null, 'Non riesco a controllare questo telefono. Controlla la connessione e riprova.'));

@@ -1027,15 +1027,9 @@
             <div class="form-group">
               <label>Tipo gestione</label>
               <select id="cfe-tipo-gestione" onchange="cfeMostraMateriale()" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:13px">
-                <option value="standard">Standard (prendi in carico → completa)</option>
+                <option value="standard">Standard (completa)</option>
                 <option value="spedizione_esterna">Spedizione esterna (spedisci → ricevi)</option>
               </select>
-            </div>
-            <div class="form-group" id="cfe-piu-pressate-row">
-              <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;cursor:pointer;text-transform:none;letter-spacing:0">
-                <input type="checkbox" id="cfe-piu-pressate" style="margin-top:3px" onchange="cfeMostraMateriale()">
-                <span><strong id="cfe-piu-pressate-t"></strong><br><span id="cfe-piu-pressate-s" style="font-size:12px;color:var(--muted);font-weight:400"></span><span id="cfe-piu-pressate-w" style="display:none;font-size:12px;color:var(--alert-ink);font-weight:400"></span></span>
-              </label>
             </div>
             <div class="form-group" id="cfe-materiale-row" style="display:none"><label>Cosa si riceve</label><input type="text" id="cfe-materiale" maxlength="40" placeholder="es. Pezzi bordati (se vuoto: nome della fase)"></div>
             <div class="form-group" style="display:flex;align-items:center;gap:10px;padding-top:22px">
@@ -1467,15 +1461,9 @@
           <div class="form-group" style="margin-bottom:8px">
             <label style="font-size:12px">Tipo gestione</label>
             <select id="nef-tipo-gestione" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:13px">
-              <option value="standard">Standard (prendi in carico → completa)</option>
+              <option value="standard">Standard (completa)</option>
               <option value="spedizione_esterna">Spedizione esterna (spedisci → ricevi)</option>
             </select>
-          </div>
-          <div class="form-group" id="nef-piu-pressate-row" style="margin-bottom:10px">
-            <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;text-transform:none;letter-spacing:0">
-              <input type="checkbox" id="nef-piu-pressate" onchange="document.getElementById('nef-pp-num').style.display = this.checked ? 'inline-flex' : 'none'"> <span id="nef-piu-pressate-t"></span>
-            </label>
-            <div id="nef-pp-num-box" style="margin-top:6px"></div>
           </div>
           <div class="form-group" style="margin-bottom:10px">
             <label style="font-size:12px">Note (opzionale)</label>

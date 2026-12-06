@@ -113,5 +113,5 @@
   document.addEventListener('DOMContentLoaded', applica);
   window.addEventListener('load', applica);
 
-  window.MangoTema = { imposta: imposta, preferenza: leggiPreferenza, montaSelettore: montaSelettore };
+  window.MangoTema = { imposta: imposta, montaSelettore: montaSelettore };
 })();

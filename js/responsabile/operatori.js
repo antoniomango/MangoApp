@@ -81,11 +81,22 @@ function opUfficioRiga(visibile, valore, modifica) {
   riga.style.display = visibile ? '' : 'none';
   c.checked = _opUfficio; c.disabled = !modifica;
 }
+// Il ruolo di un responsabile si vede ma non si cambia da qui: voce «Responsabile» presente solo in quel caso, tendina bloccata
+function opRuoloModificabile(modificabile) {
+  const sel = document.getElementById('op-ruolo');
+  let voce = sel.querySelector('option[value="responsabile"]');
+  if (!modificabile && !voce) { voce = document.createElement('option'); voce.value = 'responsabile'; voce.textContent = 'Responsabile'; sel.appendChild(voce); }
+  if (modificabile && voce) voce.remove();
+  sel.disabled = !modificabile;
+  sel.title = modificabile ? '' : 'Il ruolo di un responsabile non si cambia da qui';
+}
+
 function openModalNuovoOperatore(ruolo) {
   document.getElementById('op-edit-id').value = '';
   document.getElementById('op-nome').value = '';
   document.getElementById('op-cognome').value = '';
   document.getElementById('op-pin').value = '';
+  opRuoloModificabile(true);
   document.getElementById('op-ruolo').value = ruolo === 'sola_lettura' ? 'sola_lettura' : 'operatore';
   document.getElementById('op-modal-title').textContent = ruolo === 'sola_lettura' ? 'Nuovo profilo ufficio' : 'Nuovo Operatore';
   document.getElementById('op-modal-btn').textContent = 'Crea';
@@ -112,6 +123,7 @@ function openModalModificaOperatore(id) {
   document.getElementById('op-nome').value = op.nome;
   document.getElementById('op-cognome').value = op.cognome;
   document.getElementById('op-pin').value = '';
+  opRuoloModificabile(op.ruolo !== 'responsabile');
   document.getElementById('op-ruolo').value = op.ruolo;
   document.getElementById('op-modal-title').textContent = `Modifica — ${op.nome} ${op.cognome}`;
   document.getElementById('op-modal-btn').textContent = 'Salva';

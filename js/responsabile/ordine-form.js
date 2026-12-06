@@ -4,8 +4,6 @@
 function prefillDaCatalogo(catalogoId) {
   mostraMacchinaExtra(document.getElementById('nef-macchina-box'), catalogoId || null, 'nef-macchina');
   const row = document.getElementById('nef-salva-catalogo-row');
-  const pp = document.getElementById('nef-piu-pressate-row');
-  if (pp) pp.style.display = 'none';   // l'inserimento libero non ha una macchina; con una voce di catalogo la decide il catalogo
   if (!catalogoId) {
     // Fase libera: mostra opzione salva nel catalogo
     if (row) row.style.display = '';
@@ -692,7 +690,6 @@ async function salvaModificaOrdine() {
 }
 
 async function caricaFasiExtraModal(ordineId) {
-  if (!catalogoFasiExtra.length) { try { await loadCatalogoFasiExtra(); } catch (e) { /* senza catalogo la casella compare solo per le fasi con macchina propria */ } }
   const { data } = await sb.from('fasi_ordine_extra')
     .select('id, numero, nome, stato, tipo_gestione, piu_pressate, pressate_previste, pressate_fatte, macchina_id, catalogo_fase_extra_id')
     .eq('ordine_id', ordineId)
@@ -707,9 +704,9 @@ async function caricaFasiExtraModal(ordineId) {
       ? `<button class="btn btn-alert" style="padding:2px 8px;font-size:11px;margin-left:auto;flex-shrink:0"
            onclick="eliminaFaseExtra('${f.id}','${escapeJsAttr(f.nome)}','${ordineId}')">✕ Elimina</button>`
       : `<span style="font-size:11px;color:var(--muted);margin-left:auto;flex-shrink:0">completata</span>`;
-    const conMacchina = !!f.macchina_id || ((catalogoFasiExtra.find(c => c.id === f.catalogo_fase_extra_id)?.macchine_ids) || []).length > 0;
-    const pp = f.tipo_gestione === 'standard' && f.stato !== 'completata' && (conMacchina || f.piu_pressate)
-      ? `<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);cursor:pointer;white-space:nowrap" title="${escapeHtml(Etichette.pressate.config.spiega)}"><input type="checkbox" ${f.piu_pressate ? 'checked' : ''} onchange="impostaPiuPressateFaseExtra('${f.id}', this.checked, '${ordineId}')"> ${escapeHtml(Etichette.pressate.config.casella)}</label>${f.piu_pressate ? pressateNumeroHtml('pp-num-extra', f.pressate_previste, true, `onchange="impostaPiuPressateFaseExtra('${f.id}', true, '${ordineId}', this.value)"`) : ''}` : '';
+    // pressate previste: solo per le fasi che hanno già più pressate (la casella per attivarle non c'è più)
+    const pp = f.tipo_gestione === 'standard' && f.stato !== 'completata' && f.piu_pressate
+      ? pressateNumeroHtml('pp-num-extra', f.pressate_previste, true, `onchange="impostaPiuPressateFaseExtra('${f.id}', true, '${ordineId}', this.value)"`) : '';
     const fatte = f.piu_pressate ? `<span style="font-size:11px;color:var(--muted);white-space:nowrap">${escapeHtml(Etichette.pressate.fatteResp(f.pressate_fatte || 0, f.pressate_previste))}</span>` : '';
     return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);flex-wrap:wrap">
       <span style="background:${badge};padding:2px 8px;border-radius:10px;font-size:11px;white-space:nowrap">${f.stato}</span>
@@ -818,11 +815,6 @@ async function apriAggiungiExtraFase() {
   document.getElementById('nef-nome').value = '';
   document.getElementById('nef-tipo-gestione').value = 'standard';
   document.getElementById('nef-note').value = '';
-  document.getElementById('nef-piu-pressate').checked = false;
-  document.getElementById('nef-pp-num-box').innerHTML = pressateNumeroHtml('', 1, false, 'id="nef-pressate-previste"', 'nef-pp-num');
-  document.getElementById('nef-piu-pressate-t').textContent = Etichette.pressate.config.casella;
-  document.getElementById('nef-piu-pressate-t').title = Etichette.pressate.config.spiega;
-  document.getElementById('nef-piu-pressate-row').style.display = 'none';   // nessuna macchina nell'inserimento libero
   const salvaCatRow = document.getElementById('nef-salva-catalogo-row');
   const salvaCatChk = document.getElementById('nef-salva-catalogo');
   if (salvaCatRow) salvaCatRow.style.display = '';
@@ -846,7 +838,6 @@ async function aggiungiExtraFase() {
   const nome = document.getElementById('nef-nome').value.trim();
   const tipoGestione = document.getElementById('nef-tipo-gestione').value;
   const salvaNelCatalogo = document.getElementById('nef-salva-catalogo')?.checked || false;
-  if (tipoGestione === 'standard' && document.getElementById('nef-piu-pressate').checked && pressateNumeroValido(document.getElementById('nef-pressate-previste').value) == null) { toast(Etichette.pressate.config.errori.pressate_previste_non_valide, 'err'); return; }
   const note = document.getElementById('nef-note').value.trim() || null;
   if (!nome) { toast('Inserisci il nome della fase', 'err'); return; }
   // Determina prossimo numero
@@ -865,8 +856,7 @@ async function aggiungiExtraFase() {
       p_tipo_gestione: tipoGestione,
       p_e_attesa_esterna: false,
       p_attiva: true,
-      p_piu_pressate: tipoGestione === 'standard' && document.getElementById('nef-piu-pressate').checked,
-      ...(tipoGestione === 'standard' && document.getElementById('nef-piu-pressate').checked ? { p_pressate_previste: pressateNumeroValido(document.getElementById('nef-pressate-previste').value) } : {})
+      p_piu_pressate: false
     });
     if (errCfe || !nuovaCfe?.ok) {
       toast('Errore salvataggio catalogo: ' + (errCfe?.message || nuovaCfe?.errore || ''), 'err');
@@ -878,7 +868,7 @@ async function aggiungiExtraFase() {
 
   const { data, error } = await sb.rpc('crea_fasi_extra', {
     p_ordine_id: ordineId,
-    p_fasi: [{ numero: prossimoNumero, nome, note_responsabile: note, tipo_gestione: tipoGestione, catalogo_fase_extra_id: catalogoId || '', piu_pressate: !catalogoId && tipoGestione === 'standard' && document.getElementById('nef-piu-pressate').checked, pressate_previste: !catalogoId && tipoGestione === 'standard' && document.getElementById('nef-piu-pressate').checked ? pressateNumeroValido(document.getElementById('nef-pressate-previste').value) : null, macchina_id: document.querySelector('#nef-macchina-box select')?.value || null }],
+    p_fasi: [{ numero: prossimoNumero, nome, note_responsabile: note, tipo_gestione: tipoGestione, catalogo_fase_extra_id: catalogoId || '', piu_pressate: false, pressate_previste: null, macchina_id: document.querySelector('#nef-macchina-box select')?.value || null }],
     p_responsabile_id: currentUserRow.id
   });
   if (error || !data?.ok) { toast('Errore: ' + (error?.message || messaggioFasiExtra(data?.errore)), 'err'); return; }

@@ -83,6 +83,7 @@ const Etichette = (() => {
         stato_non_valido: 'La fase non è nello stato giusto',
         inizio_non_previsto: 'Questa fase non apre nessuna finestra, oppure il sollevamento è già stato chiuso',
         dispositivo_non_attivo: 'Il manipolatore è disattivato: contatta il responsabile',
+        fase_bloccata_da_dipendenza: 'Prima vanno completate le fasi precedenti',
         si_completa_dal_manipolatore: 'Questa fase si completa dal manipolatore',
       },
     },
@@ -241,17 +242,11 @@ const Etichette = (() => {
   };
   // Errore tecnico (database, rete) durante un'azione: all'operatore non si mostra mai il messaggio di sistema
   const ERRORE_SALVATAGGIO = 'Non sono riuscito a salvare, riprova.';
-  // Fasi che possono richiedere più pressate: alla chiusura l'operatore risponde a "È l'ultima pressata?"
+  // Pressate: testi della configurazione (pressate previste, tempo per pressata) e conteggio mostrato al responsabile
   const PRESSATE = {
-    domanda: "È l'ultima pressata?", si: 'Sì, ho finito', no: "No, ne serve un'altra", annulla: 'Annulla',
-    toastNo: 'Pressata registrata: la fase resta da fare',
-    fatte: n => n === 1 ? '1 pressata già fatta' : n + ' pressate già fatte',
     fatteResp: n => 'Pressate fatte: ' + n,
-    unaAllaVolta: 'Le fasi con più pressate si completano una alla volta.',
     config: {
-      casella: 'Può richiedere più pressate',
-      serveMacchina: 'Per richiedere più pressate serve almeno una macchina associata: aggiungi una macchina oppure togli la spunta.',
-      spiega: "Quando l'operatore completa la fase, l'app chiede se è l'ultima pressata. Se risponde no, la fase resta da fare e si conta una pressata.",
+      serveMacchina: 'Le fasi con più pressate richiedono almeno una macchina associata: aggiungi una macchina.',
       previste: 'Pressate previste',
       previsteSpiega: 'Il tempo di questa fase vale per una pressata. Il piano conta le pressate ancora da fare: previste meno quelle già fatte, almeno una finché la fase non è chiusa.',
       tempoPerPressata: 'per pressata',
@@ -301,6 +296,7 @@ const Etichette = (() => {
       clienti_diversi: 'Più clienti nella stessa spedizione solo per ordini da spedire',
       consegne_diverse: 'Gli ordini di una spedizione unica devono avere la stessa consegna (e la stessa risposta del cliente): allinea prima la consegna.',
       spedizione_piu_clienti: "Questa spedizione ha più clienti: togli prima l'ordine dalla spedizione unica",
+      ordini_in_gruppi_diversi: 'Un ordine è già in un’altra spedizione unica: toglilo prima da quella spedizione.',
       nome_troppo_lungo: 'Il nome può avere al massimo 60 caratteri.', gruppo_non_trovato: 'Spedizione non trovata.', ordine_non_trovato: 'Ordine non trovato.', nessun_ordine: 'Seleziona almeno un ordine.',
       non_autorizzato: 'Non hai il permesso per questa operazione.', sessione_non_valida: 'Sessione scaduta: accedi di nuovo.',
     },
@@ -378,7 +374,6 @@ const Etichette = (() => {
   const attributiCustom = () => attributi.filter(a => !a.su_colonna && a.ambito !== 'lato');
   const attributiLato = () => attributi.filter(a => a.ambito === 'lato');
   const latoEtichetta = codice => lati.find(l => l.codice === codice)?.etichetta || vuoto(codice);
-  const latiAttivi = () => lati.filter(l => l.attivo);
   function valoreAttributoCustom(a, valore) {
     if (valore === null || valore === undefined || valore === '') return a.tipo === 'numero' && a.numero_default != null ? String(a.numero_default) : '—';
     return a.tipo === 'numero' ? String(valore) : opzione(a.chiave, String(valore));
@@ -597,14 +592,13 @@ const Etichette = (() => {
   return {
     linkViste: LINK_VISTE, daChiudere: DA_CHIUDERE, flusso: FLUSSO, attesaEsterna: ATTESA_ESTERNA, sollecitiPdf: SOLLECITI_PDF, ricezione: RICEZIONE, limiteArrivoTesti, riepilogoSolleciti, rischioTesto, dataBreve, minutiTesto,
     PALETTE, imposta, esporta, carica,
-    tipoProdotto, attributo, opzione, struttura, materiale, attributiCustom, attributiLato, latoEtichetta, latiAttivi, valoriLatoOrdine, riepilogoLato, lavorazioniCncOrdine, valoreAttributoCustom, attributiOrdine,
+    tipoProdotto, attributo, opzione, struttura, materiale, attributiCustom, attributiLato, latoEtichetta, valoriLatoOrdine, riepilogoLato, lavorazioniCncOrdine, valoreAttributoCustom, attributiOrdine,
     priorita: () => priorita, lati: () => lati, tipi: () => tipi, attributi: () => attributi,
     prioritaEtichetta, prioritaPeso, confrontaPriorita, colorePriorita, badgePriorita,
     statoOrdine: (s, o) => o ? statoOrdineConsegna(s, o) : (STATI_ORDINE[s] || vuoto(s)),
     modalitaConsegna, modalitaConsegnaElenco: () => MODALITA_CONSEGNA, quandoSiFa: () => QUANDO_SI_FA, quandoSiFaTesti: QUANDO_SI_FA_TESTI, ritiraOrdine, attesaSpedizione, statoAvviso, consegnaOperatore,
-    erroreSalvataggio: ERRORE_SALVATAGGIO, presa: PRESA, pressate: PRESSATE, fasiAbbinate: FASI_ABBINATE, faseAutomatica: FASE_AUTOMATICA, contapezzi: CONTAPEZZI, azioneSpedito, suggerimentoConsegna: SUGGERIMENTO_CONSEGNA, consegnaTesti: CONSEGNA_TESTI, spedizioneUnica: SPEDIZIONE_UNICA, avvisi: AVVISI, dataOraBreve: _dataOra,
+    erroreSalvataggio: ERRORE_SALVATAGGIO, presa: PRESA, pressate: PRESSATE, fasiAbbinate: FASI_ABBINATE, faseAutomatica: FASE_AUTOMATICA, contapezzi: CONTAPEZZI, azioneSpedito, suggerimentoConsegna: SUGGERIMENTO_CONSEGNA, consegnaTesti: CONSEGNA_TESTI, spedizioneUnica: SPEDIZIONE_UNICA, avvisi: AVVISI,
     statoFase: s => STATI_FASE[s] || vuoto(s),
-    statoRichiesta: s => STATI_RICHIESTA[s] || vuoto(s),
     azioneLog: a => AZIONI_LOG[a] || a,
     tipiGestioneFase: () => TIPI_GESTIONE_FASE,
     statiMacchina: () => STATI_MACCHINA,

@@ -48,7 +48,7 @@ function renderCatalogoFasiExtraSection() {
 }
 
 // stato del form del catalogo tenuto in memoria (mai letto dal DOM al clic)
-const CFE_FORM = { macchine: new Set() };
+const CFE_FORM = { macchine: new Set(), piu: false };   // piu: valore già salvato della voce (non più modificabile da qui)
 function cfeRenderMacchineForm() {
   const el = document.getElementById('cfe-macchine-form'); if (!el) return;
   el.innerHTML = (macchineList || []).length
@@ -64,13 +64,9 @@ function cfeMostraMateriale() {
   // tempo, macchine e pressate previste valgono solo per le voci standard
   const tr = document.getElementById('cfe-tempo-row'); if (tr) tr.style.display = esterna ? 'none' : '';
   const mr = document.getElementById('cfe-macchine-form-row'); if (mr) mr.style.display = esterna ? 'none' : '';
-  const conMacchine = CFE_FORM.macchine.size > 0, spunta = document.getElementById('cfe-piu-pressate').checked;
-  const pr = document.getElementById('cfe-pressate-row'); if (pr) pr.style.display = !esterna && spunta && conMacchine ? '' : 'none';
-  const pw = document.getElementById('cfe-piu-pressate-w'); if (pw) { pw.textContent = spunta && !conMacchine ? Etichette.pressate.config.serveMacchina : ''; pw.style.display = spunta && !conMacchine ? 'block' : 'none'; }
-  const lp = document.getElementById('cfe-tempo-pp'); if (lp) lp.textContent = document.getElementById('cfe-piu-pressate').checked ? '(' + Etichette.pressate.config.tempoPerPressata + ')' : '';
-  // la domanda "È l'ultima pressata?" non ha senso per le fasi di ricezione / spedizione esterna
-  const pp = document.getElementById('cfe-piu-pressate-row'); if (pp) pp.style.display = esterna || !(conMacchine || spunta) ? 'none' : '';
-  if (esterna) document.getElementById('cfe-piu-pressate').checked = false;
+  const conMacchine = CFE_FORM.macchine.size > 0, piu = CFE_FORM.piu && !esterna;
+  const pr = document.getElementById('cfe-pressate-row'); if (pr) pr.style.display = piu && conMacchine ? '' : 'none';
+  const lp = document.getElementById('cfe-tempo-pp'); if (lp) lp.textContent = piu ? '(' + Etichette.pressate.config.tempoPerPressata + ')' : '';
 }
 
 async function apriFormCatalogoFaseExtra(id) {
@@ -83,9 +79,7 @@ async function apriFormCatalogoFaseExtra(id) {
   document.getElementById('cfe-tipo-gestione').value = c?.tipo_gestione || 'standard';
   document.getElementById('cfe-attiva').checked = c?.attiva !== false;
   document.getElementById('cfe-materiale').value = c?.materiale_ricezione || '';
-  document.getElementById('cfe-piu-pressate-t').textContent = Etichette.pressate.config.casella;
-  document.getElementById('cfe-piu-pressate-s').textContent = Etichette.pressate.config.spiega;
-  document.getElementById('cfe-piu-pressate').checked = !!c?.piu_pressate;
+  CFE_FORM.piu = !!c?.piu_pressate;
   document.getElementById('cfe-pressate-t').textContent = Etichette.pressate.config.previste;
   document.getElementById('cfe-pressate-s').textContent = Etichette.pressate.config.previsteSpiega;
   document.getElementById('cfe-pressate-previste').value = c?.pressate_previste ?? 1;
@@ -107,7 +101,7 @@ async function salvaCatalogoFaseExtra() {
   const attiva = document.getElementById('cfe-attiva').checked;
   if (!nome) { toast('Il nome è obbligatorio', 'err'); return; }
   const standard = tipoGestione === 'standard' && !eAttesaEsterna;
-  const piu = standard && document.getElementById('cfe-piu-pressate').checked;
+  const piu = standard && CFE_FORM.piu;
   if (piu && !CFE_FORM.macchine.size) { toast(Etichette.pressate.config.serveMacchina, 'err'); return; }
   const previste = piu ? pressateNumeroValido(document.getElementById('cfe-pressate-previste').value) : null;
   if (piu && previste == null) { toast(Etichette.pressate.config.errori.pressate_previste_non_valide, 'err'); return; }
@@ -251,7 +245,8 @@ async function salvaCompetenzeCFE() {
     p_operatori_ordinati: c.competenze_ids || [],
     p_session_token: null
   });
-  if (error || !data?.ok) { toast('Errore: ' + (error?.message || data?.errore || ''), 'err'); return; }
+  const errori = { operatore_non_valido: 'Un operatore scelto non è più attivo: ricarica la pagina e riprova', catalogo_non_trovato: 'Voce del catalogo non trovata: ricarica la pagina' };
+  if (error || !data?.ok) { toast(errori[data?.errore] || 'Errore: ' + (error?.message || data?.errore || ''), 'err'); return; }
   toast('Competenze salvate', 'ok');
 }
 

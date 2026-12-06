@@ -226,7 +226,7 @@ function classifica(expr, ctx, src, prof = 0) {
   // testi fissi del codice (Etichette): proprietà senza chiamata = testo scritto nel codice; le funzioni di configurazione restituiscono dati da DB
   { const me = /^Etichette\.([A-Za-z_$][\w$]*)/.exec(t);
     if (me && !/\.map\s*\(/.test(t)) {
-      const CONFIG = /^(struttura|tipoProdotto|materiale|opzione|attributo|attributiCustom|attributiLato|latoEtichetta|latiAttivi|valoriLatoOrdine|riepilogoLato|lavorazioniCncOrdine|valoreAttributoCustom|attributiOrdine|prioritaEtichetta|prioritaPeso)$/;
+      const CONFIG = /^(struttura|tipoProdotto|materiale|opzione|attributo|attributiCustom|attributiLato|latoEtichetta|valoriLatoOrdine|riepilogoLato|lavorazioniCncOrdine|valoreAttributoCustom|attributiOrdine|prioritaEtichetta|prioritaPeso)$/;
       if (CONFIG.test(me[1])) return fin('D', 'etichetta di configurazione da DB (Etichette.' + me[1] + '), scritta dal responsabile');
       if (/^Etichette\.[\w$.]+$/.test(t) || /^Etichette\.(stato\w*|origineVocePiano|dataBreve|minutiTesto)\s*\(/.test(t)) return fin('B', 'testo fisso o enum chiuso di Etichette');
     } }

@@ -35,20 +35,5 @@ const Calendario = (() => {
   // Costante di calcolo dalla configurazione (null finché non caricata: il chiamante non inventa valori)
   const costante = chiave => (costanti[chiave] ?? null);
 
-  // N-esimo giorno lavorativo dopo la data indicata (Date o 'YYYY-MM-DD'); restituisce una Date a mezzogiorno
-  // (toISOString().split('T')[0] resta sul giorno giusto in qualunque fuso)
-  function aggiungiGiorniLavorativi(da, n) {
-    const base = typeof da === 'string' ? da : iso(da);
-    const d = new Date(base + 'T12:00:00');
-    if (!(n > 0)) return d;
-    n = Math.min(Math.ceil(n), 2000);   // nessun calendario caricato => giornata "infinita": data lontana, mai un errore
-    const futuri = giorni.filter(g => g > base);
-    if (futuri.length >= n) return new Date(futuri[n - 1] + 'T12:00:00');
-    // oltre l'orizzonte caricato: si prosegue giorno per giorno dall'ultimo noto
-    const ultimo = futuri.length ? new Date(futuri[futuri.length - 1] + 'T12:00:00') : d;
-    ultimo.setDate(ultimo.getDate() + (n - futuri.length));
-    return ultimo;
-  }
-
-  return { carica, imposta, esporta, oggiIso, minutiGiorno, costante, aggiungiGiorniLavorativi, giorni: () => giorni };
+  return { carica, imposta, esporta, oggiIso, minutiGiorno, costante, giorni: () => giorni };
 })();

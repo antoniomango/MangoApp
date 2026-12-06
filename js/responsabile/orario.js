@@ -232,6 +232,10 @@ async function loadChiusureAziendali() {
   }).join('');
 }
 
+// testi degli errori delle chiusure aziendali
+const ERRORI_CHIUSURA = { periodo_sovrapposto: 'Il periodo si sovrappone a un’altra chiusura aziendale', data_fine_precedente_inizio: 'La data di fine è prima della data di inizio', chiusura_non_trovata: 'Chiusura non trovata: ricarica la pagina', non_autorizzato: 'Non hai il permesso per questa operazione', sessione_non_valida: 'Sessione scaduta: accedi di nuovo' };
+const erroreChiusura = (data, error) => ERRORI_CHIUSURA[data?.errore] || data?.errore || error?.message || 'Errore';
+
 async function aggiungiChiusura() {
   const dal = document.getElementById('or-chiusura-dal').value;
   const al = document.getElementById('or-chiusura-al').value || dal;
@@ -247,7 +251,7 @@ async function aggiungiChiusura() {
       p_descrizione:     desc,
       p_responsabile_id: currentUserRow.id,
     });
-    if (error || !data?.ok) { toast(data?.errore || error?.message || 'Errore', 'err'); return; }
+    if (error || !data?.ok) { toast(erroreChiusura(data, error), 'err'); return; }
     toast('Chiusura aggiornata', 'ok');
   } else {
     const { data, error } = await sb.rpc('imposta_chiusura_aziendale', {
@@ -256,7 +260,7 @@ async function aggiungiChiusura() {
       p_descrizione:     desc,
       p_responsabile_id: currentUserRow.id,
     });
-    if (error || !data?.ok) { toast(data?.errore || error?.message || 'Errore', 'err'); return; }
+    if (error || !data?.ok) { toast(erroreChiusura(data, error), 'err'); return; }
     toast('Chiusura aggiunta', 'ok');
   }
 
@@ -269,7 +273,7 @@ async function eliminaChiusura(id) {
     p_chiusura_id:     id,
     p_responsabile_id: currentUserRow.id,
   });
-  if (error || !data?.ok) { toast(data?.errore || error?.message || 'Errore', 'err'); return; }
+  if (error || !data?.ok) { toast(erroreChiusura(data, error), 'err'); return; }
   toast('Chiusura eliminata', 'ok');
   annullaModificaChiusura();
   loadChiusureAziendali();

@@ -56,5 +56,5 @@
     return '';
   }
 
-  window.MangoRegolePin = { rendi: rendi, messaggio: messaggio, MOTIVI: MOTIVI };
+  window.MangoRegolePin = { rendi: rendi, messaggio: messaggio };
 })();

@@ -305,6 +305,8 @@ const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
 controllaVersioneMinima(sb);
 
 // Intercetta sessione_non_valida su tutte le chiamate RPC: reindirizza al login.
+// testo mostrato quando le letture rispondono non_autorizzato (permesso «dati dell’ufficio» tolto dal responsabile)
+const TESTO_SENZA_PERMESSO = 'Questo account non ha il permesso di vedere i dati dell’ufficio: chiedi al responsabile.';
 // Stesso pattern di operatore.html — necessario ora che le letture passano da RPC
 // gated su session_token (scadenza 24h, o forzato_logout dal responsabile).
 (function() {
@@ -481,6 +483,7 @@ async function aggiornaUfficio() {
   // ordini_attivi filtra già server-side su stato IN (aperto, sospeso, attesa_spedizione)
   // AND NOT eliminato — stesso identico filtro della select() diretta che sostituisce.
   const { data: ordResp } = await sb.rpc('ordini_attivi', { p_operatore_id: currentUser.id, p_session_token: sessionToken });
+  if (ordResp?.errore === 'non_autorizzato') { allOrdini = []; allOrdFasi = []; allFasiExtra = []; document.getElementById('main-content').innerHTML = `<div class="empty">${escapeHtml(TESTO_SENZA_PERMESSO)}</div>`; return; }
   const ordini = ordResp?.ok ? ordResp.dati : [];
 
   allOrdini = (ordini || []).sort((a, b) => (a.scadenza || '9999-99-99').localeCompare(b.scadenza || '9999-99-99'));
@@ -695,6 +698,7 @@ async function caricaStorico() {
   const { data: storicoResp } = await sb.rpc('storico_ordini_periodo', {
     p_operatore_id: currentUser.id, p_session_token: sessionToken, p_dal: dal, p_al: alNext
   });
+  if (storicoResp?.errore === 'non_autorizzato') { allStorico = []; document.getElementById('storico-content').innerHTML = `<div class="empty">${escapeHtml(TESTO_SENZA_PERMESSO)}</div>`; return; }
   const data = storicoResp?.ok ? storicoResp.dati : [];
   // La RPC ordina già per spedito_il DESC NULLS LAST: le righe con spedito_il restano
   // in testa nell'ordine corretto. Ordiniamo qui solo il gruppo finale (spedito_il nullo)

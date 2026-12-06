@@ -488,7 +488,8 @@ async function confermaConclusioneFase() {
 
   // operatore principale = primo selezionato; stato, tempi e registro nella stessa RPC
   const { data: esCompl, error } = await sb.rpc('forza_completa_fase', { p_ordine_fase_id: ordFaseId, p_operatori: selezionati, p_note: note, p_responsabile_id: currentUserRow.id, p_session_token: null });
-  if (error || !esCompl?.ok) { toast('Errore: ' + (esCompl?.errore || error?.message || ''), 'err'); return; }
+  const erroriCompl = { operatore_non_valido: 'Un operatore scelto non è più attivo: ricarica la pagina e riprova', operatore_obbligatorio: 'Seleziona almeno un operatore', stato_non_valido: 'La fase non si può completare nello stato attuale', fase_non_trovata: 'Fase non trovata: ricarica la pagina' };
+  if (error || !esCompl?.ok) { toast(erroriCompl[esCompl?.errore] || 'Errore: ' + (esCompl?.errore || error?.message || ''), 'err'); return; }
 
   closeModal('modal-completa-fase');
   closeModal('modal-fase');
