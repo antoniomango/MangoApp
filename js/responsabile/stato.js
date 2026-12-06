@@ -59,9 +59,3 @@ const tipoLabel = (t) => strutturaLabel(t);
 // Proprietà di fase lette dalla configurazione (fasi.e_cnc, fasi.e_attesa_esterna, fasi.gruppo_spedizione)
 const isCNC = (id) => fasi.find(f => f.id === id)?.e_cnc === true;
 const isEsterna = (id) => fasi.find(f => f.id === id)?.e_attesa_esterna === true;
-const fasePiuPressate = (id) => fasi.find(f => f.id === id)?.piu_pressate === true;
-const fasePressatePreviste = (id) => fasi.find(f => f.id === id)?.pressate_previste ?? null;
-// numero di pressate previste accanto alla casella "più pressate": compare solo con la casella spuntata
-const pressateNumeroHtml = (cls, valore, visibile, extra = '', idLabel = '') => `<label ${idLabel ? `id="${idLabel}" ` : ''}class="pp-num" style="display:${visibile ? 'inline-flex' : 'none'};align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap" title="${escapeHtml(Etichette.pressate.config.previsteSpiega)}">${escapeHtml(Etichette.pressate.config.previste)}
-  <input type="number" class="${cls}" min="1" max="20" step="1" inputmode="numeric" value="${valore ?? 1}" style="width:60px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--ink);font-size:13px" ${extra}></label>`;
-const pressateNumeroValido = (v) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 20 ? n : null; };

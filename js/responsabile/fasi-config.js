@@ -255,7 +255,7 @@ const fsRigheTempo = faseId => FS.tempi.filter(t => t.fase_id === faseId);
 const faseAbbinataId = (id) => { const f = fasi.find(x => x.id === id); if (!f) return null; if (f.abbinata_a_fase_id != null) return f.abbinata_a_fase_id; return fasi.find(x => x.abbinata_a_fase_id === id)?.id ?? null; };
 function fsAbbinabili(m) {
   const mie = new Set((m.macchine || []).map(x => x.id));
-  return fasiAttive().filter(f => f.id !== m.id && (f.tipo_gestione || 'standard') === 'standard' && !f.e_attesa_esterna && !f.piu_pressate && !f.gruppo_spedizione
+  return fasiAttive().filter(f => f.id !== m.id && (f.tipo_gestione || 'standard') === 'standard' && !f.e_attesa_esterna && !f.gruppo_spedizione
     && (faseAbbinataId(f.id) == null || faseAbbinataId(f.id) === m.id)
     && (() => { const sue = macchineList.filter(x => (x.fase_ids || []).includes(f.id)).map(x => x.id); return (!mie.size && !sue.length) || sue.some(id => mie.has(id)); })());
 }
@@ -297,7 +297,7 @@ function fsAutoHtml(m) {
 }
 function fsAbbinataHtml(m) {
   const E = Etichette.fasiAbbinate;
-  if (m.piu_pressate || m.gruppo_spedizione || fsEster(m)) return m.abbinata_a_fase_id != null ? `<div class="fs-row"><div class="fs-lbl">${escapeHtml(E.titolo)}</div><div class="fs-desc" style="color:var(--alert-ink)">${escapeHtml(E.nonCompatibile)}</div></div>` : '';
+  if (m.gruppo_spedizione || fsEster(m)) return m.abbinata_a_fase_id != null ? `<div class="fs-row"><div class="fs-lbl">${escapeHtml(E.titolo)}</div><div class="fs-desc" style="color:var(--alert-ink)">${escapeHtml(E.nonCompatibile)}</div></div>` : '';
   const corrente = m.abbinata_a_fase_id != null ? fasi.find(x => x.id === m.abbinata_a_fase_id) : null;
   const elenco = fsAbbinabili(m);
   if (corrente && !elenco.some(f => f.id === corrente.id)) elenco.unshift(corrente);
@@ -314,7 +314,7 @@ function fsModello(f) {
   const m = {
     id: f.id, nome: f.nome || '', descrizione: f.descrizione || '', macro_fase_id: f.macro_fase_id ?? null,
     tipo_gestione: f.tipo_gestione || 'standard', e_attesa_esterna: !!f.e_attesa_esterna, avvio_automatico: !!f.avvio_automatico,
-    e_cnc: !!f.e_cnc, opzionale: !!f.opzionale, gruppo_spedizione: !!f.gruppo_spedizione, piu_pressate: !!f.piu_pressate, riempitivo: !!f.riempitivo, pressate_previste: f.pressate_previste ?? null, abbinata_a_fase_id: faseAbbinataId(f.id), ambito_tempo: f.ambito_tempo || 'anta',
+    e_cnc: !!f.e_cnc, opzionale: !!f.opzionale, gruppo_spedizione: !!f.gruppo_spedizione, riempitivo: !!f.riempitivo, abbinata_a_fase_id: faseAbbinataId(f.id), ambito_tempo: f.ambito_tempo || 'anta',
     tempo_da_lavorazioni_cnc: !!f.tempo_da_lavorazioni_cnc, materiale_ricezione: f.materiale_ricezione || '',
     solo_per_consegna: f.solo_per_consegna ? [...f.solo_per_consegna].sort() : null,   // null = sempre
     dispositivo_id: f.dispositivo_id ?? null, modo_automatico: f.modo_automatico ?? null, fase_apertura_finestra_id: f.fase_apertura_finestra_id ?? null,
@@ -342,7 +342,7 @@ const fsLista = () => fasiAttive();
 function fsModelloVuoto() {
   const lista = fasiAttive();
   const m = { id: 0, nome: '', descrizione: '', macro_fase_id: null, tipo_gestione: 'standard', e_attesa_esterna: false, avvio_automatico: false, e_cnc: false, opzionale: false,
-    gruppo_spedizione: false, piu_pressate: false, riempitivo: false, pressate_previste: null, abbinata_a_fase_id: null, ambito_tempo: 'anta', tempo_da_lavorazioni_cnc: false, materiale_ricezione: '', solo_per_consegna: null,
+    gruppo_spedizione: false, riempitivo: false, abbinata_a_fase_id: null, ambito_tempo: 'anta', tempo_da_lavorazioni_cnc: false, materiale_ricezione: '', solo_per_consegna: null,
     dispositivo_id: null, modo_automatico: null, fase_apertura_finestra_id: null, finestra_minuti: '', carico_minimo_kg: '', blocca_chiusura_ordine: false,
     dipendenze: [], dipendenti: [], dopo: lista.length ? String(lista[lista.length - 1].id) : 'top', macchine: [], competenze: [], tempo: { tipico: '', massimo: '' } };
   fasiCriteriDef().forEach(def => { m[def.campo] = []; m[def.modo] = 'solo'; });
@@ -520,7 +520,7 @@ function fsSet(campo, valore, rerender = true) {
   FS.draft[campo] = valore;
   if (campo === 'tipo_gestione') {
     FS.draft.e_attesa_esterna = valore !== 'standard' && valore !== Etichette.faseAutomatica.tipo;   // impostata dal tipo di fase (l'automatica non è un'attesa da fuori)
-    if (valore !== 'standard') { FS.draft.piu_pressate = false; FS.draft.pressate_previste = null; FS.draft.riempitivo = false; }   // la domanda sulle pressate non vale per le fasi esterne
+    if (valore !== 'standard') FS.draft.riempitivo = false;   // la fase riempitiva vale solo per le fasi interne
     if (valore === Etichette.faseAutomatica.tipo) {   // nessuna macchina, nessuna spedizione unica, nessuna fase abbinata
       FS.draft.macchine = []; FS.draft.gruppo_spedizione = false; FS.draft.abbinata_a_fase_id = null; FS.draft.tempo_da_lavorazioni_cnc = false;
       if (!FS.draft.modo_automatico) FS.draft.modo_automatico = 'finestra_sollevamento';
@@ -533,7 +533,6 @@ function fsSet(campo, valore, rerender = true) {
     if (valore === 'contapezzi') { FS.draft.fase_apertura_finestra_id = null; FS.draft.finestra_minuti = ''; FS.draft.carico_minimo_kg = ''; FS.draft.blocca_chiusura_ordine = true; }
     if (!fsDispositiviDelModo(valore).some(x => x.id === FS.draft.dispositivo_id)) FS.draft.dispositivo_id = null;
   }
-  if (campo === 'piu_pressate') FS.draft.pressate_previste = valore ? (FS.draft.pressate_previste ?? 1) : null;
   if (campo === 'tempo_da_lavorazioni_cnc' && valore) FS.draft.ambito_tempo = 'anta';
   fsAggiornaStato(); if (rerender) fsRenderDettaglio();
 }
@@ -561,7 +560,6 @@ function fsSetTesto(campo, valore) {
   if (campo === 'nome') { const h = document.querySelector('.fs-det-title h2'); if (h) h.textContent = valore || 'Senza nome'; }
 }
 function fsSetTempo(campo, valore) { FS.draft.tempo[campo] = valore; fsAggiornaStato(); }
-function fsSetPrevisteNum(v) { FS.draft.pressate_previste = v === '' ? null : Number(v); fsAggiornaStato(); }
 function fsAggiungiDipendente(v) { const id = Number(v); if (!id || FS.draft.dipendenti.includes(id)) return; FS.draft.dipendenti.push(id); FS.draft.dipendenti.sort((a, b) => a - b); fsAggiornaStato(); fsRenderDettaglio(); }
 function fsTogliDipendente(id) { FS.draft.dipendenti = FS.draft.dipendenti.filter(x => x !== id); fsAggiornaStato(); fsRenderDettaglio(); }
 function fsSetModo(def, modo) {
@@ -615,7 +613,7 @@ function fsTempoModificabile(id) {
 }
 function fsPayload() {
   const d = FS.draft, o = FS.mod[d.id], p = {};
-  ['nome', 'descrizione', 'macro_fase_id', 'tipo_gestione', 'dispositivo_id', 'modo_automatico', 'fase_apertura_finestra_id', 'finestra_minuti', 'carico_minimo_kg', 'blocca_chiusura_ordine', 'e_attesa_esterna', 'avvio_automatico', 'e_cnc', 'opzionale', 'gruppo_spedizione', 'piu_pressate', 'riempitivo', 'pressate_previste', 'abbinata_a_fase_id', 'ambito_tempo', 'tempo_da_lavorazioni_cnc', 'materiale_ricezione', 'solo_per_consegna'].forEach(k => {
+  ['nome', 'descrizione', 'macro_fase_id', 'tipo_gestione', 'dispositivo_id', 'modo_automatico', 'fase_apertura_finestra_id', 'finestra_minuti', 'carico_minimo_kg', 'blocca_chiusura_ordine', 'e_attesa_esterna', 'avvio_automatico', 'e_cnc', 'opzionale', 'gruppo_spedizione', 'riempitivo', 'abbinata_a_fase_id', 'ambito_tempo', 'tempo_da_lavorazioni_cnc', 'materiale_ricezione', 'solo_per_consegna'].forEach(k => {
     if (JSON.stringify(d[k]) !== JSON.stringify(o[k])) p[k] = k === 'nome' ? d.nome.trim() : k === 'materiale_ricezione' ? String(d[k] || '').trim() : (k === 'finestra_minuti' || k === 'carico_minimo_kg') ? (d[k] === '' ? null : Number(d[k])) : d[k];
   });
   const crit = {};
@@ -647,8 +645,6 @@ function fsValida() {
     if (d.carico_minimo_kg === '' || !(ck >= 0 && ck <= 1000)) return E.carico_minimo_non_valido;
     }
   }
-  if (d.piu_pressate && !fsEster(d) && !d.macchine.length) return Etichette.pressate.config.serveMacchina;
-  if (d.piu_pressate && !fsEster(d) && pressateNumeroValido(d.pressate_previste) == null) return Etichette.pressate.config.errori.pressate_previste_non_valide;
   if (fsTempoModificabile(d.id)) {
     const t = d.tempo, a = Number(t.tipico), b = Number(t.massimo), haOrig = FS.mod[d.id].tempo.tipico !== '';
     if (t.tipico === '' && t.massimo === '') { if (haOrig) return 'Il tempo di riferimento non si può togliere: modifica i minuti.'; }
@@ -657,10 +653,10 @@ function fsValida() {
   }
   if (d.macchine.some(x => x.presa_attiva && !presaValida(x.presa_minuti, x.ante_per_pressata))) return Etichette.presa.config.errore;
   if (d.ambito_tempo === 'lato' && d.tempo_da_lavorazioni_cnc) return 'Il tempo vale «ogni lato» solo per le fasi che non sommano le lavorazioni CNC.';
-  if (d.abbinata_a_fase_id != null && (d.piu_pressate || d.gruppo_spedizione || fsEster(d))) return Etichette.fasiAbbinate.nonCompatibile;
+  if (d.abbinata_a_fase_id != null && (d.gruppo_spedizione || fsEster(d))) return Etichette.fasiAbbinate.nonCompatibile;
   return null;
 }
-const FS_ERRORI = { ...Etichette.pressate.config.errori, ...Etichette.faseAutomatica.config.errori, ...Etichette.fasiAbbinate.errori, presa_non_valida: Etichette.presa.config.errore, dipendenza_circolare: 'La sequenza crea un giro chiuso tra le fasi.', nome_obbligatorio: 'Il nome è obbligatorio.', minuti_non_validi: 'Minuti del tempo non validi.',
+const FS_ERRORI = { ...Etichette.catalogoExtraErrori, ...Etichette.faseAutomatica.config.errori, ...Etichette.fasiAbbinate.errori, presa_non_valida: Etichette.presa.config.errore, dipendenza_circolare: 'La sequenza crea un giro chiuso tra le fasi.', nome_obbligatorio: 'Il nome è obbligatorio.', minuti_non_validi: 'Minuti del tempo non validi.',
   fase_tempo_da_lavorazioni_cnc: 'Il tempo di questa fase è la somma delle lavorazioni CNC: si imposta nel Catalogo lavorazioni CNC.', macchina_non_trovata: 'Una macchina scelta non esiste più.',
   operatore_non_trovato: 'Un operatore scelto non esiste più.', ambito_tempo_incompatibile: 'Il tempo «ogni lato» non vale per le fasi che sommano le lavorazioni CNC.' };
 
@@ -774,7 +770,7 @@ function fsRenderDettaglio() {
   } else {
     const modificabile = fsTempoModificabile(m.id);
     tempo = (modificabile ? `<div class="fs-row fs-two">
-         <div><span class="fs-lbl">Minuti per pezzo${m.piu_pressate ? ' · ' + Etichette.pressate.config.tempoPerPressata : ''}</span>
+         <div><span class="fs-lbl">Minuti per pezzo</span>
            <div class="fs-add"><input class="fs-inp num" id="fs-t-min" type="number" min="0" step="any" value="${escapeHtml(m.tempo.tipico)}" oninput="fsSetTempo('tipico',this.value)" aria-label="Minuti tipici"> <span class="fs-desc" style="margin:0">tipico</span>
            <input class="fs-inp num" id="fs-t-max" type="number" min="0" step="any" value="${escapeHtml(m.tempo.massimo)}" oninput="fsSetTempo('massimo',this.value)" aria-label="Minuti massimi"> <span class="fs-desc" style="margin:0">massimo</span></div>
            <div class="fs-desc">Stesso valore della pagina Tempi di riferimento: cambiarlo qui lo cambia anche lì.</div></div>
@@ -890,7 +886,6 @@ function fsRenderDettaglio() {
         <div class="fs-row inline"><div><div class="fs-crit-t">Opzionale</div><div class="fs-desc">Non si crea da sola: la abiliti tu dall'ordine.</div></div>${fsSwitch('fs-o-opz', m.opzionale, "fsSet('opzionale',this.checked)")}</div>
         ${fsAuto(m) ? '' : `<div class="fs-row inline"><div><div class="fs-crit-t">Spedizione unica</div><div class="fs-desc">Per gli ordini della stessa spedizione la fase è una sola: compare una volta nel piano (con il tempo di un ordine) e, quando la si completa, si chiude per tutti.</div></div>${fsSwitch('fs-o-gs', m.gruppo_spedizione, "fsSet('gruppo_spedizione',this.checked,false)")}</div>`}
         ${fsEster(m) ? '' : `<div class="fs-row inline"><div><div class="fs-crit-t">Fase riempitiva</div><div class="fs-desc">Si può fare in qualunque momento: entra nel piano solo se avanza capacità e non occupa posti dell'ordine.</div></div>${fsSwitch('fs-o-riemp', m.riempitivo, "fsSet('riempitivo',this.checked,false)")}</div>`}
-        ${!fsEster(m) && m.piu_pressate && m.macchine.length ? `<div class="fs-row"><label class="fs-lbl" for="fs-g-pv">${escapeHtml(Etichette.pressate.config.previste)}</label><input class="fs-inp num" id="fs-g-pv" type="number" min="1" max="20" step="1" inputmode="numeric" value="${m.pressate_previste ?? ''}" oninput="fsSetPrevisteNum(this.value)" style="width:100px"><div class="fs-desc">${escapeHtml(Etichette.pressate.config.previsteSpiega)}</div></div>` : ''}
         ${fsAbbinataHtml(m)}
         ${quandoSiFaHtml(m.solo_per_consegna, 'fsSetQuando')}
       </div>

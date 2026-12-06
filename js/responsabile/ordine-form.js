@@ -25,17 +25,12 @@ function setTipoOrdine(tipo) {
   document.getElementById('tipo-btn-standard').className = tipo === 'standard' ? 'btn btn-primary' : 'btn btn-secondary';
   document.getElementById('tipo-btn-extra').className = tipo === 'extra' ? 'btn btn-primary' : 'btn btn-secondary';
   document.getElementById('standard-fields-section').style.display = tipo === 'standard' ? '' : 'none';
-  // Toggle fasi extra standard (checkbox)
-  document.getElementById('std-extra-toggle-row').style.display = tipo === 'standard' ? '' : 'none';
   document.getElementById('std-fasi-opzionali-container').style.display = tipo === 'standard' ? '' : 'none';
   if (tipo !== 'standard') {
-    document.getElementById('ord-extra-toggle').checked = false;
     fasiAttive().filter(f => f.opzionale).forEach(f => {
       const el = document.getElementById(`ord-fase-opz-${f.id}`);
       if (el) el.checked = false;
     });
-    document.getElementById('std-extra-fasi-section').style.display = 'none';
-    document.getElementById('std-extra-fasi-list').innerHTML = '';
   }
   const extraSec = document.getElementById('extra-fasi-section');
   if (tipo === 'extra') {
@@ -51,27 +46,6 @@ function setTipoOrdine(tipo) {
   }
 }
 
-function toggleStdExtraFasi(cb) {
-  const sec = document.getElementById('std-extra-fasi-section');
-  const list = document.getElementById('std-extra-fasi-list');
-  if (cb.checked) {
-    sec.style.display = 'block';
-    if (!list.children.length) addStdFaseExtra();
-  } else {
-    sec.style.display = 'none';
-    list.innerHTML = '';
-  }
-}
-
-function addStdFaseExtra() {
-  const list = document.getElementById('std-extra-fasi-list');
-  const row = document.createElement('div');
-  row.className = 'extra-std-row';
-  row.innerHTML = `<input type="text" placeholder="Nome fase aggiuntiva…" list="nomi-fasi-extra-storia" autocomplete="off"><button type="button" onclick="this.parentElement.remove()" title="Rimuovi" aria-label="Rimuovi">✕</button>`;
-  list.appendChild(row);
-  row.querySelector('input').focus();
-}
-
 let extraFaseCounter = 0;
 
 // ── Macchina delle fasi extra ──
@@ -84,7 +58,7 @@ const MSG_FASI_EXTRA = {
   macchina_non_valida: 'Macchina non valida o non attiva.', macchina_non_del_catalogo: 'La macchina scelta non appartiene a questa fase del catalogo.',
   tipo_gestione_non_valido: 'Tipo di gestione non valido.', fasi_non_valide: 'Dati delle fasi non validi.',
   sessione_non_valida: 'Sessione non valida: accedi di nuovo.', non_autorizzato: 'Operazione non consentita.',
-  ...Etichette.pressate.config.errori
+  ...Etichette.catalogoExtraErrori
 };
 function messaggioFasiExtra(errore) { return MSG_FASI_EXTRA[errore] || errore || ''; }
 
@@ -421,14 +395,11 @@ async function creaOrdine() {
         e_attesa_esterna: eEsterna,
         tipo_gestione: catEntry ? catEntry.tipo_gestione : (eEsterna ? 'spedizione_esterna' : 'standard'),
         catalogo_fase_extra_id: catId || null,
-        piu_pressate: false,   // la casella esiste solo per le fasi con una macchina (voci di catalogo): la decide il catalogo
-        pressate_previste: null,
         macchina_id: row.querySelector('.extra-fase-macchina')?.value || null,
         _salva_catalogo: !catId && (row.querySelector('.extra-fase-salva-cat')?.checked ?? false)
       };
     });
     if (fasiExtra.some(f => !f.nome)) { toast('Inserisci il nome di tutte le fasi', 'err'); return; }
-    if (fasiExtra.some(f => f.piu_pressate && f.pressate_previste == null)) { toast(Etichette.pressate.config.errori.pressate_previste_non_valide, 'err'); return; }
     if (!fasiExtra.length) { toast('Aggiungi almeno una fase', 'err'); return; }
     // Crea le voci catalogo per le fasi con "salva nel catalogo" spuntato
     for (const f of fasiExtra) {
@@ -441,9 +412,7 @@ async function creaOrdine() {
           p_descrizione: null,
           p_tipo_gestione: f.tipo_gestione,
           p_e_attesa_esterna: f.e_attesa_esterna || false,
-          p_attiva: true,
-          p_piu_pressate: !!f.piu_pressate,
-          ...(f.piu_pressate ? { p_pressate_previste: f.pressate_previste } : {})
+          p_attiva: true
         });
         if (nuovaCfe?.ok) {
           f.catalogo_fase_extra_id = nuovaCfe.id || null;
@@ -469,9 +438,7 @@ async function creaOrdine() {
     dati.tipo_prodotto = document.getElementById('ord-tipo-prodotto').value;
     Object.assign(dati, datiLatiLavorazioni('ord'));   // attributi_lato + lavorazioni_cnc: un solo payload, validato dal server
     dati.attributi = leggiAttributiCustom('ord-attributi-custom');
-    // fasi aggiuntive e fasi opzionali scelte: create nella stessa transazione dell'ordine
-    dati.fasi_aggiuntive = document.getElementById('ord-extra-toggle')?.checked
-      ? Array.from(document.querySelectorAll('.extra-std-row input')).map(i => i.value.trim()).filter(Boolean) : [];
+    // fasi opzionali scelte: attivate nella stessa transazione dell'ordine
     dati.fasi_opzionali = fasiAttive().filter(f => f.opzionale && document.getElementById(`ord-fase-opz-${f.id}`)?.checked).map(f => f.id);
   }
   const { data: esito, error } = await sb.rpc('crea_ordine', { p_dati: dati, p_responsabile_id: currentUserRow.id, p_session_token: null });
@@ -691,7 +658,7 @@ async function salvaModificaOrdine() {
 
 async function caricaFasiExtraModal(ordineId) {
   const { data } = await sb.from('fasi_ordine_extra')
-    .select('id, numero, nome, stato, tipo_gestione, piu_pressate, pressate_previste, pressate_fatte, macchina_id, catalogo_fase_extra_id')
+    .select('id, numero, nome, stato, tipo_gestione, macchina_id, catalogo_fase_extra_id')
     .eq('ordine_id', ordineId)
     .order('numero');
   const el = document.getElementById('mod-fasi-extra-list');
@@ -704,25 +671,12 @@ async function caricaFasiExtraModal(ordineId) {
       ? `<button class="btn btn-alert" style="padding:2px 8px;font-size:11px;margin-left:auto;flex-shrink:0"
            onclick="eliminaFaseExtra('${f.id}','${escapeJsAttr(f.nome)}','${ordineId}')">✕ Elimina</button>`
       : `<span style="font-size:11px;color:var(--muted);margin-left:auto;flex-shrink:0">completata</span>`;
-    // pressate previste: solo per le fasi che hanno già più pressate (la casella per attivarle non c'è più)
-    const pp = f.tipo_gestione === 'standard' && f.stato !== 'completata' && f.piu_pressate
-      ? pressateNumeroHtml('pp-num-extra', f.pressate_previste, true, `onchange="impostaPiuPressateFaseExtra('${f.id}', true, '${ordineId}', this.value)"`) : '';
-    const fatte = f.piu_pressate ? `<span style="font-size:11px;color:var(--muted);white-space:nowrap">${escapeHtml(Etichette.pressate.fatteResp(f.pressate_fatte || 0, f.pressate_previste))}</span>` : '';
     return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);flex-wrap:wrap">
       <span style="background:${badge};padding:2px 8px;border-radius:10px;font-size:11px;white-space:nowrap">${f.stato}</span>
       <span style="font-size:13px;flex:1;min-width:120px">${escapeHtml(f.nome)}${tgLabel}</span>
-      ${fatte}${pp}
       ${delBtn}
     </div>`;
   }).join('');
-}
-
-async function impostaPiuPressateFaseExtra(faseExtraId, valore, ordineId, previste) {
-  const prev = previste === undefined ? undefined : pressateNumeroValido(previste);
-  if (previste !== undefined && prev == null) { toast('Errore: ' + Etichette.pressate.config.errori.pressate_previste_non_valide, 'err'); await caricaFasiExtraModal(ordineId); return; }
-  const { data, error } = await sb.rpc('imposta_piu_pressate_fase_extra', { p_fase_extra_id: faseExtraId, p_valore: !!valore, p_responsabile_id: currentUserRow.id, p_session_token: null, ...(prev ? { p_previste: prev } : {}) });
-  if (error || !data?.ok) toast('Errore: ' + (Etichette.pressate.config.errori[data?.errore] || error?.message || data?.errore || ''), 'err');
-  await caricaFasiExtraModal(ordineId);
 }
 
 async function eliminaFaseExtra(faseExtraId, nomeFase, ordineId) {
@@ -855,8 +809,7 @@ async function aggiungiExtraFase() {
       p_descrizione: null,
       p_tipo_gestione: tipoGestione,
       p_e_attesa_esterna: false,
-      p_attiva: true,
-      p_piu_pressate: false
+      p_attiva: true
     });
     if (errCfe || !nuovaCfe?.ok) {
       toast('Errore salvataggio catalogo: ' + (errCfe?.message || nuovaCfe?.errore || ''), 'err');
@@ -868,7 +821,7 @@ async function aggiungiExtraFase() {
 
   const { data, error } = await sb.rpc('crea_fasi_extra', {
     p_ordine_id: ordineId,
-    p_fasi: [{ numero: prossimoNumero, nome, note_responsabile: note, tipo_gestione: tipoGestione, catalogo_fase_extra_id: catalogoId || '', piu_pressate: false, pressate_previste: null, macchina_id: document.querySelector('#nef-macchina-box select')?.value || null }],
+    p_fasi: [{ numero: prossimoNumero, nome, note_responsabile: note, tipo_gestione: tipoGestione, catalogo_fase_extra_id: catalogoId || '', macchina_id: document.querySelector('#nef-macchina-box select')?.value || null }],
     p_responsabile_id: currentUserRow.id
   });
   if (error || !data?.ok) { toast('Errore: ' + (error?.message || messaggioFasiExtra(data?.errore)), 'err'); return; }

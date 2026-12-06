@@ -34,7 +34,7 @@ function renderCatalogoFasiExtraSection() {
           <div style="font-weight:600;font-size:14px">${escapeHtml(c.nome)}
             ${!c.attiva ? '<span style="font-size:10px;background:var(--neutral-soft);padding:1px 6px;border-radius:4px;margin-left:6px;color:var(--neutral)">INATTIVA</span>' : ''}
           </div>
-          <div style="font-size:12px;color:var(--muted);margin-top:2px">${tipoLabel}${c.e_attesa_esterna ? ' · Attesa esterna' : ''}${c.piu_pressate ? ' · ' + Etichette.pressate.config.previste.toLowerCase() + ': ' + c.pressate_previste : ''}${macNomi ? ' · <i data-ic="chiave"></i> ' + escapeHtml(macNomi) : ''}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">${tipoLabel}${c.e_attesa_esterna ? ' · Attesa esterna' : ''}${macNomi ? ' · <i data-ic="chiave"></i> ' + escapeHtml(macNomi) : ''}</div>
           ${c.descrizione ? `<div style="font-size:12px;color:var(--muted);margin-top:1px">${escapeHtml(c.descrizione)}</div>` : ''}
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0">
@@ -48,7 +48,7 @@ function renderCatalogoFasiExtraSection() {
 }
 
 // stato del form del catalogo tenuto in memoria (mai letto dal DOM al clic)
-const CFE_FORM = { macchine: new Set(), piu: false };   // piu: valore già salvato della voce (non più modificabile da qui)
+const CFE_FORM = { macchine: new Set() };
 function cfeRenderMacchineForm() {
   const el = document.getElementById('cfe-macchine-form'); if (!el) return;
   el.innerHTML = (macchineList || []).length
@@ -61,12 +61,9 @@ function cfeToggleMacchina(id, on) { if (on) CFE_FORM.macchine.add(id); else CFE
 function cfeMostraMateriale() {
   const esterna = document.getElementById('cfe-tipo-gestione').value !== 'standard';
   const riga = document.getElementById('cfe-materiale-row'); if (riga) riga.style.display = esterna ? '' : 'none';
-  // tempo, macchine e pressate previste valgono solo per le voci standard
+  // tempo e macchine valgono solo per le voci standard
   const tr = document.getElementById('cfe-tempo-row'); if (tr) tr.style.display = esterna ? 'none' : '';
   const mr = document.getElementById('cfe-macchine-form-row'); if (mr) mr.style.display = esterna ? 'none' : '';
-  const conMacchine = CFE_FORM.macchine.size > 0, piu = CFE_FORM.piu && !esterna;
-  const pr = document.getElementById('cfe-pressate-row'); if (pr) pr.style.display = piu && conMacchine ? '' : 'none';
-  const lp = document.getElementById('cfe-tempo-pp'); if (lp) lp.textContent = piu ? '(' + Etichette.pressate.config.tempoPerPressata + ')' : '';
 }
 
 async function apriFormCatalogoFaseExtra(id) {
@@ -79,10 +76,6 @@ async function apriFormCatalogoFaseExtra(id) {
   document.getElementById('cfe-tipo-gestione').value = c?.tipo_gestione || 'standard';
   document.getElementById('cfe-attiva').checked = c?.attiva !== false;
   document.getElementById('cfe-materiale').value = c?.materiale_ricezione || '';
-  CFE_FORM.piu = !!c?.piu_pressate;
-  document.getElementById('cfe-pressate-t').textContent = Etichette.pressate.config.previste;
-  document.getElementById('cfe-pressate-s').textContent = Etichette.pressate.config.previsteSpiega;
-  document.getElementById('cfe-pressate-previste').value = c?.pressate_previste ?? 1;
   document.getElementById('cfe-tempo').value = c?.tempo_per_pezzo_minuti ?? '';
   CFE_FORM.macchine = new Set(c?.macchine_ids || []);
   cfeRenderMacchineForm();
@@ -101,13 +94,9 @@ async function salvaCatalogoFaseExtra() {
   const attiva = document.getElementById('cfe-attiva').checked;
   if (!nome) { toast('Il nome è obbligatorio', 'err'); return; }
   const standard = tipoGestione === 'standard' && !eAttesaEsterna;
-  const piu = standard && CFE_FORM.piu;
-  if (piu && !CFE_FORM.macchine.size) { toast(Etichette.pressate.config.serveMacchina, 'err'); return; }
-  const previste = piu ? pressateNumeroValido(document.getElementById('cfe-pressate-previste').value) : null;
-  if (piu && previste == null) { toast(Etichette.pressate.config.errori.pressate_previste_non_valide, 'err'); return; }
   const tempoTxt = document.getElementById('cfe-tempo').value.trim();
   const tempo = standard && tempoTxt !== '' ? Number(tempoTxt) : null;
-  if (tempo !== null && !(tempo > 0 && tempo <= 1440)) { toast(Etichette.pressate.config.errori.minuti_non_validi, 'err'); return; }
+  if (tempo !== null && !(tempo > 0 && tempo <= 1440)) { toast(Etichette.catalogoExtraErrori.minuti_non_validi, 'err'); return; }
   const { data, error } = await sb.rpc('imposta_catalogo_fase_extra', {
     p_responsabile_id: currentUserRow.id,
     p_session_token: null,
@@ -118,12 +107,10 @@ async function salvaCatalogoFaseExtra() {
     p_e_attesa_esterna: eAttesaEsterna,
     p_attiva: attiva,
     p_materiale_ricezione: tipoGestione !== 'standard' ? document.getElementById('cfe-materiale').value.trim() : '',
-    p_piu_pressate: piu,
-    ...(piu ? { p_pressate_previste: previste } : {}),
     ...(tempo !== null ? { p_tempo_per_pezzo: tempo } : {}),
     ...(standard ? { p_macchine_ids: [...CFE_FORM.macchine] } : {})
   });
-  if (error || !data?.ok) { toast('Errore: ' + (Etichette.pressate.config.errori[data?.errore] || error?.message || data?.errore || ''), 'err'); return; }
+  if (error || !data?.ok) { toast('Errore: ' + (Etichette.catalogoExtraErrori[data?.errore] || error?.message || data?.errore || ''), 'err'); return; }
   toast(id ? 'Voce aggiornata' : 'Voce aggiunta', 'ok');
   document.getElementById('form-catalogo-fase-extra').style.display = 'none';
   await loadCatalogoFasiExtra();

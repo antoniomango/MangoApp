@@ -23,7 +23,7 @@ const Etichette = (() => {
 
   const STATI_ORDINE = { aperto: 'Aperto', sospeso: 'Sospeso', spedito: 'Spedito', attesa_spedizione: 'In attesa corriere' };
   const STATI_FASE = { disponibile: 'Disponibile', in_corso: 'In corso', in_attesa: 'In attesa', completata: 'Completata',
-                       non_applicabile: 'Non applicabile', bloccata: 'Bloccata', assente: 'Assente', in_attesa_cliente: 'Attende il cliente' };
+                       non_applicabile: 'Non applicabile', assente: 'Assente', in_attesa_cliente: 'Attende il cliente' };
   // Piano del giorno: motivi per cui una voce esce dal piano e origine delle voci (enumerazioni chiuse del database)
   const MOTIVI_USCITA_PIANO = { responsabile: 'Tolta da te', non_piu_applicabile: 'Non più applicabile', ordine_non_attivo: 'Ordine non più attivo',
                                 macchina_non_disponibile: 'Macchina non disponibile', dipendenza_non_soddisfatta: 'In attesa di una fase precedente',
@@ -55,7 +55,7 @@ const Etichette = (() => {
         fase_apertura_non_valida: 'La fase che apre la finestra non è valida.',
         dispositivo_non_valido: 'Il dispositivo scelto non è valido.',
         automatica_gruppo_non_ammesso: 'Una fase automatica non può avere la spedizione unica.',
-        automatica_opzione_non_ammessa: 'Una fase automatica non può essere riempitiva, a più pressate, abbinata o avere il tempo dalle lavorazioni CNC.',
+        automatica_opzione_non_ammessa: 'Una fase automatica non può essere riempitiva, abbinata o avere il tempo dalle lavorazioni CNC.',
         dipendenza_da_fase_automatica: 'Nessuna fase può aspettare una fase automatica che non blocca la chiusura dell’ordine: accendi «Blocca la chiusura dell’ordine» o togli la dipendenza.',
         modo_automatico_non_valido: 'Il modo della fase automatica non è valido.',
         dispositivo_tipo_non_coerente: 'Il dispositivo scelto non è del tipo giusto per questo modo.',
@@ -242,17 +242,8 @@ const Etichette = (() => {
   };
   // Errore tecnico (database, rete) durante un'azione: all'operatore non si mostra mai il messaggio di sistema
   const ERRORE_SALVATAGGIO = 'Non sono riuscito a salvare, riprova.';
-  // Pressate: testi della configurazione (pressate previste, tempo per pressata) e conteggio mostrato al responsabile
-  const PRESSATE = {
-    fatteResp: n => 'Pressate fatte: ' + n,
-    config: {
-      serveMacchina: 'Le fasi con più pressate richiedono almeno una macchina associata: aggiungi una macchina.',
-      previste: 'Pressate previste',
-      previsteSpiega: 'Il tempo di questa fase vale per una pressata. Il piano conta le pressate ancora da fare: previste meno quelle già fatte, almeno una finché la fase non è chiusa.',
-      tempoPerPressata: 'per pressata',
-      errori: { pressate_previste_non_valide: 'Le pressate previste devono essere un numero intero da 1 a 20.', pressate_previste_senza_piu_pressate: 'Le pressate previste servono solo se la fase può richiedere più pressate.', minuti_non_validi: 'Il tempo per pezzo deve essere maggiore di 0 e al massimo 1440 minuti.', macchina_non_trovata: 'Una macchina scelta non esiste più.', tempo_non_ammesso_fase_esterna: 'Il tempo per pezzo non vale per le fasi di ricezione o spedizione esterna.', piu_pressate_non_valido: 'Il valore di "Può richiedere più pressate" non è valido.', piu_pressate_non_ammesso_fase_esterna: 'Le fasi di ricezione o spedizione esterna non possono richiedere più pressate.', fase_completata: 'La fase è già completata.' },
-    },
-  };
+  // Catalogo delle fasi extra: errori di salvataggio (tempo per pezzo, macchine)
+  const CATALOGO_EXTRA_ERRORI = { minuti_non_validi: 'Il tempo per pezzo deve essere maggiore di 0 e al massimo 1440 minuti.', macchina_non_trovata: 'Una macchina scelta non esiste più.', tempo_non_ammesso_fase_esterna: 'Il tempo per pezzo non vale per le fasi di ricezione o spedizione esterna.', fase_completata: 'La fase è già completata.' };
   // Fasi abbinate: due fasi dello stesso ordine che il piano mette sempre insieme (stesso giorno e stessa macchina). Restano due fasi: si completano da sole e in qualunque ordine.
   const FASI_ABBINATE = {
     titolo: 'Fase abbinata',
@@ -597,7 +588,7 @@ const Etichette = (() => {
     prioritaEtichetta, prioritaPeso, confrontaPriorita, colorePriorita, badgePriorita,
     statoOrdine: (s, o) => o ? statoOrdineConsegna(s, o) : (STATI_ORDINE[s] || vuoto(s)),
     modalitaConsegna, modalitaConsegnaElenco: () => MODALITA_CONSEGNA, quandoSiFa: () => QUANDO_SI_FA, quandoSiFaTesti: QUANDO_SI_FA_TESTI, ritiraOrdine, attesaSpedizione, statoAvviso, consegnaOperatore,
-    erroreSalvataggio: ERRORE_SALVATAGGIO, presa: PRESA, pressate: PRESSATE, fasiAbbinate: FASI_ABBINATE, faseAutomatica: FASE_AUTOMATICA, contapezzi: CONTAPEZZI, azioneSpedito, suggerimentoConsegna: SUGGERIMENTO_CONSEGNA, consegnaTesti: CONSEGNA_TESTI, spedizioneUnica: SPEDIZIONE_UNICA, avvisi: AVVISI,
+    erroreSalvataggio: ERRORE_SALVATAGGIO, presa: PRESA, catalogoExtraErrori: CATALOGO_EXTRA_ERRORI, fasiAbbinate: FASI_ABBINATE, faseAutomatica: FASE_AUTOMATICA, contapezzi: CONTAPEZZI, azioneSpedito, suggerimentoConsegna: SUGGERIMENTO_CONSEGNA, consegnaTesti: CONSEGNA_TESTI, spedizioneUnica: SPEDIZIONE_UNICA, avvisi: AVVISI,
     statoFase: s => STATI_FASE[s] || vuoto(s),
     azioneLog: a => AZIONI_LOG[a] || a,
     tipiGestioneFase: () => TIPI_GESTIONE_FASE,

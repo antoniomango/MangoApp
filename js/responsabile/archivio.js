@@ -180,7 +180,7 @@ function generaPDFOrdine(ordine, fasiOrd, fasiExtra, note, nFoto) {
   // 4. Fasi esterne (solo se l'ordine ne ha di applicabili)
   const tipoGestione = (f) => f.fase_id !== undefined ? (fasi.find(x => x.id === f.fase_id)?.tipo_gestione || 'standard') : (f.tipo_gestione || 'standard');
   const attesaEsterna = (f) => f.fase_id !== undefined ? !!fasi.find(x => x.id === f.fase_id)?.e_attesa_esterna : !!f.e_attesa_esterna;
-  const nomeFase = (f) => f.fase_id !== undefined ? (f.nome_custom || fasi.find(x => x.id === f.fase_id)?.nome || '—') : (f.nome || '—');
+  const nomeFase = (f) => f.fase_id !== undefined ? (fasi.find(x => x.id === f.fase_id)?.nome || '—') : (f.nome || '—');
   const applicabili = [...fasiOrdinate, ...(fasiExtra || [])].filter(f => f.stato !== 'non_applicabile');
   const fuori = applicabili.filter(f => tipoGestione(f) === 'spedizione_esterna' || (f.fase_id === undefined && f.spedita_il));
   const arrivi = applicabili.filter(f => !fuori.includes(f) && (tipoGestione(f) === 'conferma_ricezione' || attesaEsterna(f)));
@@ -233,7 +233,7 @@ async function anteprimaPDFOrdine(ordineId) {
   const finestra = window.open('', '_blank');
   try {
     const [{ data: fasiOrd, error: e1 }, { data: fasiExtra, error: e2 }, { data: esitoNote }, { data: esitoFoto }] = await Promise.all([
-      sb.from('ordine_fasi').select('id, fase_id, nome_custom, stato, completata_il, spedita_il').eq('ordine_id', o.id).order('id'),
+      sb.from('ordine_fasi').select('id, fase_id, stato, completata_il, spedita_il').eq('ordine_id', o.id).order('id'),
       sb.from('fasi_ordine_extra').select('id, nome, stato, completata_il, spedita_il, e_attesa_esterna, tipo_gestione').eq('ordine_id', o.id).order('creato_il'),
       sb.rpc('note_riservate_elenco', { p_responsabile_id: currentUserRow.id, p_session_token: null, p_ordine_ids: [o.id] }),
       sb.functions.invoke('allegati-ordine-url', { headers: await _headerAutorizzazione(), body: { p_responsabile_id: currentUserRow.id, p_ordine_id: o.id } }),
@@ -327,7 +327,7 @@ async function _esportaOrdiniConVerifica(ordini) {
         { data: fasiExtra },
       ] = await Promise.all([
         sb.from('ordine_fasi')
-          .select('id, fase_id, nome_custom, stato, completata_il, spedita_il')
+          .select('id, fase_id, stato, completata_il, spedita_il')
           .eq('ordine_id', o.id).order('id'),
         sb.from('fasi_ordine_extra')
           .select('id, nome, stato, completata_il, spedita_il, e_attesa_esterna, tipo_gestione')

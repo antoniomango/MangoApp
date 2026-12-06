@@ -183,7 +183,6 @@ async function renderDettaglioOrdine(id) {
         <div class="fase-nome">${escapeHtml(f.nome)}</div>
         <div class="fase-op">${opNome || (f.stato === 'disponibile' ? 'Disponibile' : '')}</div>
         ${faseAutomaticaRiga(f) ? `<div class="fase-op" style="margin-top:4px">${escapeHtml(faseAutomaticaRiga(f))}</div>` : ''}
-        ${f.piu_pressate ? `<div class="fase-op" style="margin-top:4px">${escapeHtml(Etichette.pressate.fatteResp(f.pressate_fatte || 0, f.pressate_previste))}</div>` : ''}
         ${f.completata_il ? `<div class="fase-op" style="margin-top:4px;font-size:10px">${formatDateTime(f.completata_il)}</div>` : ''}
       </div>`;
   };
@@ -201,20 +200,18 @@ async function renderDettaglioOrdine(id) {
       return posA - posB;
     });
     fasiEl.innerHTML = (ordFasi || []).map(f => {
-      const isCustom = !f.fase_id;
-      const nomeFaseRaw = isCustom ? (f.nome_custom || 'Fase extra') : getFaseNome(f.fase_id, fasi);
+      const nomeFaseRaw = getFaseNome(f.fase_id, fasi);
       mappaNomiFasi.set(f.id, nomeFaseRaw);
       const nomeFase = escapeHtml(nomeFaseRaw);
       const opNome = f['users'] ? `${escapeHtml(f['users'].nome)} ${escapeHtml(f['users'].cognome)}` : '';
-      const cnc = !isCustom && isCNC(f.fase_id);
-      const est = !isCustom && isEsterna(f.fase_id);
+      const cnc = isCNC(f.fase_id);
+      const est = isEsterna(f.fase_id);
       const icon = f.stato === 'completata' ? '✓' : f.stato === 'in_corso' ? '<i data-ic="play"></i>' : f.stato === 'in_attesa' ? '<i data-ic="pausa"></i>' : '○';
-      const numLabel = isCustom ? '★' : f.fase_id;
+      const numLabel = f.fase_id;
       return `<div class="fase-card ${f.stato}" onclick="openFaseDetail('${f.id}', '${id}', ${readonly})">
         <div class="fase-num">${numLabel}. ${icon}</div>
-        <div class="fase-nome">${nomeFase}${cnc ? '<span class="badge-cnc">CNC</span>' : ''}${est ? '<span class="badge-esterna">EXT</span>' : ''}${isCustom ? '<span class="badge-cnc" style="background:var(--violet)">EXTRA</span>' : ''}</div>
+        <div class="fase-nome">${nomeFase}${cnc ? '<span class="badge-cnc">CNC</span>' : ''}${est ? '<span class="badge-esterna">EXT</span>' : ''}</div>
         <div class="fase-op">${opNome || (f.stato === 'disponibile' ? 'Disponibile' : '')}</div>
-        ${!isCustom && fasePiuPressate(f.fase_id) ? `<div class="fase-op" style="margin-top:4px">${escapeHtml(Etichette.pressate.fatteResp(f.pressate_fatte || 0, fasePressatePreviste(f.fase_id)))}</div>` : ''}
         ${f.completata_il ? `<div class="fase-op" style="margin-top:4px;font-size:10px">${formatDateTime(f.completata_il)}</div>` : ''}
       </div>`;
     }).join('');
@@ -347,9 +344,8 @@ async function openFaseDetail(ordFaseId, ordineId, readonly) {
   if (!f) return;
   if (f.stato === 'non_applicabile') return; // N/A — non aprire modal
   const ordine = [...ordiniCache, ...ordiniSpeditiCache].find(o => o.id === ordineId);
-  const isCustom = !f.fase_id;
-  const nomeFase = isCustom ? (f.nome_custom || 'Fase extra') : getFaseNome(f.fase_id, fasi);
-  const numLabel = isCustom ? '★' : f.fase_id;
+  const nomeFase = getFaseNome(f.fase_id, fasi);
+  const numLabel = f.fase_id;
 
   document.getElementById('modal-fase-title').textContent = `${numLabel}. ${nomeFase}`;
 
@@ -402,36 +398,19 @@ async function openFaseDetail(ordFaseId, ordineId, readonly) {
   } else {
     const puoCompletare = ['disponibile','in_corso','in_attesa'].includes(f.stato);
     const puoRiaprire  = f.stato === 'completata';
-    const puoRimuovere = isCustom && f.stato !== 'completata';
     footerEl.innerHTML = `
       <button class="btn btn-secondary" onclick="closeModal('modal-fase')">Annulla</button>
-      ${puoRimuovere ? `<button class="btn btn-alert" onclick="eliminaFaseCustomOrdine('${ordFaseId}','${ordineId}','${escapeJsAttr(nomeFase)}')"><i data-ic="cestino"></i> Rimuovi fase</button>` : ''}
       ${f.stato === 'in_corso' ? `<button class="btn btn-secondary" onclick="openRiassegnaModal('${ordFaseId}')">Riassegna</button>` : ''}
       ${contapezzi && puoCompletare ? `<button class="btn btn-primary" onclick="respInviaCommessa('${escapeJsAttr(ordFaseId)}','${escapeJsAttr(ordineId)}')">${escapeHtml(Etichette.contapezzi.resp.invia((FS && FS.dispositivi || []).find(x => x.id === fmC.dispositivo_id)?.nome || Etichette.contapezzi.dispositivoConta))}</button>` : ''}
       ${puoCompletare ? `<button class="btn btn-ok" onclick="apriCompletaFase('${ordFaseId}','${ordineId}')">${faseAutomaticaRiga(f) ? escapeHtml(Etichette.faseAutomatica.chiudiAMano) : '✓ Segna completata'}</button>` : ''}
       ${puoRiaprire   ? `<button class="btn btn-secondary" onclick="riaprieFaseResp('${ordFaseId}','${ordineId}')">↩ Riapri fase</button>` : ''}
-      ${!puoRimuovere ? `<button class="btn btn-primary" onclick="salvaNoteResp('${ordFaseId}', '${ordineId}')">Salva Note</button>` : ''}
+      <button class="btn btn-primary" onclick="salvaNoteResp('${ordFaseId}', '${ordineId}')">Salva Note</button>
     `;
   }
 
   const modalFase = document.getElementById('modal-fase');
   modalFase.dataset.operatoreId = f.operatore_id || '';
   modalFase.classList.add('open');
-}
-
-async function eliminaFaseCustomOrdine(ordFaseId, ordineId, nomeFase) {
-  if (!confirm(`Rimuovere la fase "${nomeFase}"? Questa azione non può essere annullata.`)) return;
-  const { data, error } = await sb.rpc('elimina_fase_custom_ordine', {
-    p_ordine_fase_id: ordFaseId,
-    p_responsabile_id: currentUserRow.id,
-  });
-  if (error || !data?.ok) {
-    toast('Errore: ' + (data?.errore || error?.message || 'sconosciuto'), 'err');
-    return;
-  }
-  closeModal('modal-fase');
-  toast(`Fase "${nomeFase}" rimossa`, 'ok');
-  await openDettaglioOrdine(ordineId);
 }
 
 async function apriCompletaFase(ordFaseId, ordineId) {

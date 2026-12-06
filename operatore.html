@@ -121,7 +121,6 @@ body { font-family: var(--font-sans); background: var(--bg); color: var(--ink); 
 .badge-in_corso { background: var(--info-soft); color: var(--info-ink); }
 .badge-in_attesa { background: var(--attesa-bg); color: var(--attesa-ink); }
 .badge-completata { background: var(--ok-soft); color: var(--ok-ink); }
-.badge-bloccata { background: var(--alert-soft); color: var(--alert-ink); }
 
 /* ── FASI LISTA ── */
 .fase-row {
@@ -1587,19 +1586,18 @@ async function renderOrdineDetail(ordineId) {
     };
 
     el.innerHTML = ordFasi.map(f => {
-      const isCustom = !f.fase_id;
-      const nomeFase = escapeHtml(isCustom ? (f.nome_custom || 'Fase extra') : getFaseNome(f.fase_id, fasi));
-      const auto = !isCustom && faseEAutomatica(f.fase_id);
-      const est = !isCustom && !auto && isEsterna(f.fase_id);
-      const cnc = !isCustom && isCNC(f.fase_id);
+      const nomeFase = escapeHtml(getFaseNome(f.fase_id, fasi));
+      const auto = faseEAutomatica(f.fase_id);
+      const est = !auto && isEsterna(f.fase_id);
+      const cnc = isCNC(f.fase_id);
       // Calcola se fase è bloccata da dipendenze non soddisfatte (tiene conto della soglia quantità)
-      const faseMaster = !isCustom && fasi.find(fm => fm.id === f.fase_id);
+      const faseMaster = fasi.find(fm => fm.id === f.fase_id);
       const isBloccata = f.stato === 'disponibile' && faseMaster &&
         (faseMaster.dipendenze || []).some(depId => {
           const depOf = ordFasi.find(of => of.fase_id === depId);
           return depOf && _depNonSoddisfatta(depId, depOf);
         });
-      const icon = f.stato === 'completata' ? '✓' : (f.stato === 'in_attesa' && est) ? '<i data-ic="pausa"></i>' : (isBloccata || f.stato === 'in_attesa_cliente') ? '<i data-ic="lucchetto"></i>' : isCustom ? '★' : f.fase_id;
+      const icon = f.stato === 'completata' ? '✓' : (f.stato === 'in_attesa' && est) ? '<i data-ic="pausa"></i>' : (isBloccata || f.stato === 'in_attesa_cliente') ? '<i data-ic="lucchetto"></i>' : f.fase_id;
       const extraBadges = [
         cnc ? '<span style="font-size:9px;font-weight:700;background:var(--violet);color:var(--on-violet);padding:1px 4px;border-radius:3px;margin-left:4px">CNC</span>' : '',
         est ? '<span style="font-size:9px;font-weight:700;background:var(--ext);color:var(--on-ext);padding:1px 4px;border-radius:3px;margin-left:4px">EXT</span>' : ''
@@ -1816,9 +1814,8 @@ async function renderFaseDetail(ordFaseId, ordineId) {
 
   if (f.stato === 'non_applicabile') return;
   const ordine = ordiniCache.find(o => o.id === ordineId);
-  const isCustom = !f.fase_id;
-  const nomeFase = isCustom ? (f.nome_custom || 'Fase extra') : getFaseNome(f.fase_id, fasi);
-  const numLabel = isCustom ? '★' : f.fase_id;
+  const nomeFase = getFaseNome(f.fase_id, fasi);
+  const numLabel = f.fase_id;
 
   const banner = document.getElementById('fase-ordine-banner');
   if (ordine && banner) {
@@ -1849,7 +1846,7 @@ async function renderFaseDetail(ordFaseId, ordineId) {
 
   // Check dipendenze bloccanti
   let _depBloccanti = [];
-  if (!isCustom && ['disponibile', 'in_corso', 'in_attesa'].includes(f.stato) && tipoGestione === 'standard' && isOnline) {
+  if (['disponibile', 'in_corso', 'in_attesa'].includes(f.stato) && tipoGestione === 'standard' && isOnline) {
     const _faseMaster = fasi.find(fm => fm.id === f.fase_id);
     if (_faseMaster && (_faseMaster.dipendenze || []).length > 0) {
       const _depIds = _faseMaster.dipendenze;
@@ -1862,7 +1859,7 @@ async function renderFaseDetail(ordFaseId, ordineId) {
   }
 
   // AZIONE BOX — gli operatori non prendono in carico, non mettono in pausa, non riprendono: segnano solo "Completata"
-  const faseAuto = !isCustom && tipoGestione === Etichette.faseAutomatica.tipo;
+  const faseAuto = tipoGestione === Etichette.faseAutomatica.tipo;
   if (faseAuto) bodyHtml += await faseAutomaticaBox(f, ordineId);
   if (solaLettura || (faseAuto && f.stato !== 'completata')) {
     // nessuna azione

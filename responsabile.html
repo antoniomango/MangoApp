@@ -1039,13 +1039,8 @@
             </div>
           </div>
           <div class="form-row" style="margin-bottom:10px">
-            <div class="form-group" id="cfe-pressate-row" style="display:none">
-              <label id="cfe-pressate-t"></label>
-              <input type="number" id="cfe-pressate-previste" min="1" max="20" step="1" inputmode="numeric" value="1" style="width:90px">
-              <div id="cfe-pressate-s" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
-            </div>
             <div class="form-group" id="cfe-tempo-row">
-              <label>Tempo per pezzo (minuti) <span id="cfe-tempo-pp" style="text-transform:none;letter-spacing:0;font-weight:400"></span></label>
+              <label>Tempo per pezzo (minuti)</label>
               <input type="number" id="cfe-tempo" min="0" max="1440" step="any" inputmode="decimal" style="width:120px" placeholder="es. 20">
               <div style="font-size:12px;color:var(--muted);margin-top:4px">Moltiplicato per la quantità dell'ordine. Per toglierlo usa la pagina Tempi di riferimento.</div>
             </div>
@@ -1321,20 +1316,6 @@
       <div class="form-group">
         <label>Note Generali</label>
         <textarea id="ord-note" rows="2" placeholder="Istruzioni speciali, materiali, riferimenti…" style="resize:vertical"></textarea>
-      </div>
-      <!-- Fasi extra aggiuntive per ordini standard -->
-      <div id="std-extra-fasi-section" style="display:none;margin-top:4px">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-          <label style="font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Fasi aggiuntive per questo ordine</label>
-          <button type="button" class="btn btn-secondary" style="padding:5px 10px;font-size:12px" onclick="addStdFaseExtra()">+ Aggiungi fase</button>
-        </div>
-        <div id="std-extra-fasi-list" style="display:flex;flex-direction:column;gap:6px"></div>
-      </div>
-      <div id="std-extra-toggle-row" style="margin-top:10px;display:none">
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
-          <input type="checkbox" id="ord-extra-toggle" onchange="toggleStdExtraFasi(this)">
-          Aggiungi fasi extra a questo ordine
-        </label>
       </div>
       <div id="std-fasi-opzionali-container" style="margin-top:10px;display:none"></div>
       <!-- Fasi extra (visibile solo se tipo=extra) -->

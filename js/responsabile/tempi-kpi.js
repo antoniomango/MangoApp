@@ -540,7 +540,7 @@ async function loadKpi() {
     `<table class="kpi-table"><thead><tr><th>Cliente</th><th>Fase</th><th>Operatore</th></tr></thead><tbody>` +
     inAttesa.map(f => `<tr>
       <td>${escapeHtml(f.ordini?.cliente||'')} <span style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">${escapeHtml(f.ordini?.codice||'')}</span></td>
-      <td>${escapeHtml(f.fasi?.nome || f.nome_custom || '—')}</td>
+      <td>${escapeHtml(f.fasi?.nome || '—')}</td>
       <td>${f.users ? escapeHtml(f.users.nome+' '+f.users.cognome) : '—'}</td>
     </tr>`).join('') + `</tbody></table>`
     : '<div class="kpi-empty" style="color:var(--ok)">✓ Nessuna fase in attesa</div>';
